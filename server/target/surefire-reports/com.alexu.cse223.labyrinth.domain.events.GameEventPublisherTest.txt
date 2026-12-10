@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: com.alexu.cse223.labyrinth.domain.events.GameEventPublisherTest
--------------------------------------------------------------------------------
-Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.015 s -- in com.alexu.cse223.labyrinth.domain.events.GameEventPublisherTest

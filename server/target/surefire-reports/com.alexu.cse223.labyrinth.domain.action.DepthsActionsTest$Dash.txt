@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: com.alexu.cse223.labyrinth.domain.action.DepthsActionsTest$Dash
--------------------------------------------------------------------------------
-Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in com.alexu.cse223.labyrinth.domain.action.DepthsActionsTest$Dash
