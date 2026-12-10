@@ -2,11 +2,17 @@ package com.alexu.cse223.labyrinth.domain.creation;
 
 import static com.alexu.cse223.labyrinth.TestDoubles.p;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.alexu.cse223.labyrinth.TestDoubles;
 import com.alexu.cse223.labyrinth.TestMazes;
@@ -20,6 +26,7 @@ import com.alexu.cse223.labyrinth.domain.model.PickupKind;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 import com.alexu.cse223.labyrinth.domain.rules.DepthsConfig;
 import com.alexu.cse223.labyrinth.domain.rules.RuleSet;
+import com.alexu.cse223.labyrinth.domain.strategy.EnemyMovementStrategy;
 import com.alexu.cse223.labyrinth.domain.strategy.LevelProfile;
 import com.alexu.cse223.labyrinth.domain.strategy.RandomWalkStrategy;
 import java.util.HashSet;
@@ -33,26 +40,50 @@ class CreationTest {
     private static final LevelProfile EASY_PROFILE = new LevelProfile(
         "EASY", "Easy", "Wandering shades", 2, RandomWalkStrategy::new);
 
+    private static Maze walledArena() {
+        MazeBuilder b = new MazeBuilder().id("walled").name("Walled").dimensions(10, 10);
+        for (int x = 0; x < 10; x++) {
+            b.cell(x, 0, CellType.WALL).cell(x, 9, CellType.WALL);
+        }
+        for (int y = 0; y < 10; y++) {
+            b.cell(0, y, CellType.WALL).cell(9, y, CellType.WALL);
+        }
+        b.cell(1, 1, CellType.ENTRANCE).cell(8, 8, CellType.EXIT);
+        b.cell(3, 2, CellType.WALL).cell(4, 2, CellType.WALL)
+            .cell(5, 4, CellType.WALL).cell(6, 5, CellType.WALL);
+        return b.build();
+    }
+
     @Nested
     @DisplayName("CatacombEntityFactory")
     class FactoryTests {
 
         @Test
-        @DisplayName("creates enemies with supplied or generated IDs and uncollected gems")
-        void createsEnemiesAndGems() {
+        @DisplayName("creates enemy with explicit ID and starting position")
+        void factory_createsEnemyWithExplicitId() {
             EntityFactory factory = new CatacombEntityFactory();
-            Enemy explicit = factory.createEnemy("shade-a", p(2, 2), new RandomWalkStrategy());
-            assertEquals("shade-a", explicit.getId());
-            assertEquals(p(2, 2), explicit.getPosition());
+            Enemy enemy = factory.createEnemy("shade-a", p(2, 2), new RandomWalkStrategy());
+            assertEquals("shade-a", enemy.getId());
+            assertEquals(p(2, 2), enemy.getPosition());
+        }
 
-            Enemy generated1 = factory.createEnemy(null, p(3, 3), new RandomWalkStrategy());
-            Enemy generated2 = factory.createEnemy("  ", p(4, 4), new RandomWalkStrategy());
-            assertNotEquals(generated1.getId(), generated2.getId());
-            assertTrue(generated1.getId().startsWith("guardian-"));
+        @Test
+        @DisplayName("generates distinct fallback IDs when enemy ID is null or blank")
+        void factory_generatesUniqueFallbackIds() {
+            EntityFactory factory = new CatacombEntityFactory();
+            Enemy first = factory.createEnemy(null, p(3, 3), new RandomWalkStrategy());
+            Enemy second = factory.createEnemy("  ", p(4, 4), new RandomWalkStrategy());
 
-            Gem gem = factory.createGem(p(5, 5));
+            assertNotEquals(first.getId(), second.getId());
+            assertTrue(first.getId().startsWith("guardian-"));
+        }
+
+        @Test
+        @DisplayName("creates uncollected gem at requested position")
+        void factory_createsUncollectedGem() {
+            Gem gem = new CatacombEntityFactory().createGem(p(5, 5));
             assertEquals(p(5, 5), gem.getPosition());
-            assertEquals(false, gem.isCollected());
+            assertFalse(gem.isCollected());
         }
     }
 
@@ -61,8 +92,8 @@ class CreationTest {
     class MazeBuilderTests {
 
         @Test
-        @DisplayName("builds and validates a maze with loophole pairs registered before or after cells")
-        void buildsValidMaze() {
+        @DisplayName("builds and validates a maze with symmetric loopholes registered before cells")
+        void mazeBuilder_buildsAndLinksSymmetricLoopholes() {
             MazeBuilder builder = new MazeBuilder()
                 .id("custom")
                 .name("Custom")
@@ -90,13 +121,28 @@ class CreationTest {
         }
 
         @Test
-        @DisplayName("rejects missing metadata, out-of-bounds cells, and invalid loophole pairs")
-        void rejectsInvalidInputs() {
+        @DisplayName("rejects non-positive dimensions")
+        void mazeBuilder_rejectsNonPositiveDimensions() {
             assertThrows(IllegalArgumentException.class, () -> new MazeBuilder().dimensions(0, 8));
+        }
+
+        @Test
+        @DisplayName("rejects setting a cell before dimensions or grid are initialized")
+        void mazeBuilder_rejectsCellBeforeDimensions() {
             assertThrows(IllegalStateException.class, () -> new MazeBuilder().cell(1, 1, CellType.FLOOR));
+        }
+
+        @Test
+        @DisplayName("rejects missing required metadata or grid on build")
+        void mazeBuilder_rejectsMissingMetadata() {
             assertThrows(IllegalStateException.class, () -> new MazeBuilder().name("n").build());
             assertThrows(IllegalStateException.class, () -> new MazeBuilder().id("i").build());
+            assertThrows(IllegalStateException.class, () -> new MazeBuilder().id("i").name("n").build());
+        }
 
+        @Test
+        @DisplayName("rejects loophole pairs pointing to non-LOOPHOLE cells")
+        void mazeBuilder_rejectsInvalidLoopholePair() {
             MazeBuilder invalidPair = new MazeBuilder()
                 .id("bad")
                 .name("Bad")
@@ -113,37 +159,47 @@ class CreationTest {
     class SessionAndHazardTests {
 
         @Test
-        @DisplayName("builds CLASSIC session deterministically with default player name when blank")
-        void buildsClassicDeterministically() {
-            EntityFactory factory = new CatacombEntityFactory();
-            GameState first = new GameSessionBuilder()
+        @DisplayName("defaults blank or null player name to Explorer and defaults rule set to CLASSIC")
+        void sessionBuilder_defaultsPlayerNameAndRuleSet() {
+            GameState state = new GameSessionBuilder()
                 .playerName("   ")
                 .maze(TestMazes.arena())
                 .levelProfile(EASY_PROFILE)
                 .seed(77L)
-                .entityFactory(factory)
+                .entityFactory(new CatacombEntityFactory())
                 .build();
 
+            assertEquals("Explorer", state.getPlayerName());
+            assertEquals(RuleSet.CLASSIC, state.getRules().id());
+            assertEquals(GameStatus.IN_PROGRESS, state.getStatus());
+            assertTrue(state.getPickups().isEmpty());
+        }
+
+        @Test
+        @DisplayName("places enemies deterministically for identical seeds")
+        void sessionBuilder_spawnsEnemiesDeterministically() {
+            EntityFactory factory = new CatacombEntityFactory();
+            GameState first = new GameSessionBuilder()
+                .maze(TestMazes.arena())
+                .levelProfile(EASY_PROFILE)
+                .seed(77L)
+                .entityFactory(factory)
+                .build();
             GameState second = new GameSessionBuilder()
-                .playerName(null)
                 .maze(TestMazes.arena())
                 .levelProfile(EASY_PROFILE)
                 .seed(77L)
                 .entityFactory(factory)
                 .build();
 
-            assertEquals("Explorer", first.getPlayerName());
-            assertEquals(RuleSet.CLASSIC, first.getRules().id());
-            assertEquals(GameStatus.IN_PROGRESS, first.getStatus());
             assertEquals(2, first.getEnemies().size());
             assertEquals(first.getEnemies().get(0).getPosition(), second.getEnemies().get(0).getPosition());
             assertEquals(first.getEnemies().get(1).getPosition(), second.getEnemies().get(1).getPosition());
-            assertTrue(first.getPickups().isEmpty());
         }
 
         @Test
-        @DisplayName("builds DEPTHS session with rule set, cave-in turn, cracked walls, and pickaxe pickup")
-        void buildsDepthsWithHazards() {
+        @DisplayName("configures DEPTHS rule set, first cave-in turn, interior cracked walls, and pickaxe")
+        void sessionBuilder_configuresDepthsHazards() {
             DepthsConfig cfg = TestDoubles.CFG;
             RuleSet depths = TestDoubles.depthsRules();
             Maze maze = walledArena();
@@ -166,8 +222,7 @@ class CreationTest {
             int crackedCount = 0;
             for (int y = 0; y < maze.getHeight(); y++) {
                 for (int x = 0; x < maze.getWidth(); x++) {
-                    CellType t = maze.getCell(p(x, y)).getType();
-                    if (t == CellType.CRACKED_WALL) {
+                    if (maze.getCell(p(x, y)).getType() == CellType.CRACKED_WALL) {
                         crackedCount++;
                         assertTrue(x > 0 && x < maze.getWidth() - 1 && y > 0 && y < maze.getHeight() - 1,
                             "border walls must never be cracked");
@@ -178,12 +233,33 @@ class CreationTest {
 
             Set<Position> enemyPositions = new HashSet<>();
             state.getEnemies().forEach(e -> assertTrue(enemyPositions.add(e.getPosition())));
-            assertTrue(!enemyPositions.contains(state.getPickups().get(0).position()));
+            assertFalse(enemyPositions.contains(state.getPickups().get(0).position()));
+        }
+
+        @Test
+        @DisplayName("delegates enemy creation to EntityFactory using the profile's strategy collaborator")
+        void sessionBuilder_delegatesToMockedEntityFactoryAndStrategy() {
+            EnemyMovementStrategy mockStrategy = mock(EnemyMovementStrategy.class);
+            EntityFactory mockFactory = mock(EntityFactory.class);
+            when(mockFactory.createEnemy(anyString(), any(Position.class), any(EnemyMovementStrategy.class)))
+                .thenAnswer(inv -> new Enemy(inv.getArgument(0), inv.getArgument(1), inv.getArgument(2)));
+            LevelProfile profile = new LevelProfile("CUSTOM", "Custom", "Mocked", 2, () -> mockStrategy);
+
+            GameState state = new GameSessionBuilder()
+                .maze(TestMazes.arena())
+                .levelProfile(profile)
+                .seed(12L)
+                .entityFactory(mockFactory)
+                .build();
+
+            assertEquals(2, state.getEnemies().size());
+            verify(mockFactory, times(2))
+                .createEnemy(anyString(), any(Position.class), org.mockito.ArgumentMatchers.same(mockStrategy));
         }
 
         @Test
         @DisplayName("rejects missing required builder inputs")
-        void validatesRequiredBuilderFields() {
+        void sessionBuilder_rejectsMissingRequiredFields() {
             assertThrows(IllegalStateException.class, () -> new GameSessionBuilder().build());
             assertThrows(IllegalStateException.class,
                 () -> new GameSessionBuilder().maze(TestMazes.arena()).build());
@@ -198,23 +274,12 @@ class CreationTest {
                     .build());
         }
 
-        private Maze walledArena() {
-            Maze m = TestMazes.arena();
-            // Create interior wall cells (constructed via MazeBuilder so WALL cells exist inside).
-            MazeBuilder b = new MazeBuilder().id("walled").name("Walled").dimensions(10, 10);
-            for (int x = 0; x < 10; x++) {
-                b.cell(x, 0, CellType.WALL).cell(x, 9, CellType.WALL);
-            }
-            for (int y = 0; y < 10; y++) {
-                b.cell(0, y, CellType.WALL).cell(9, y, CellType.WALL);
-            }
-            b.cell(1, 1, CellType.ENTRANCE).cell(8, 8, CellType.EXIT);
-            b.cell(3, 2, CellType.WALL).cell(4, 2, CellType.WALL)
-                .cell(5, 4, CellType.WALL).cell(6, 5, CellType.WALL);
-            Maze built = b.build();
-            assertNotNull(built);
-            assertEquals(m.getWidth(), built.getWidth());
-            return built;
+        @Test
+        @DisplayName("HazardPlacer rejects null arguments")
+        void hazardPlacer_rejectsNullArguments() {
+            assertThrows(IllegalArgumentException.class, () -> new HazardPlacer().place(null, TestDoubles.CFG));
+            assertThrows(IllegalArgumentException.class,
+                () -> new HazardPlacer().place(TestDoubles.depthsState(TestMazes.arena()), null));
         }
     }
 }
