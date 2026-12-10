@@ -11,6 +11,14 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * GoF Singleton: thread-safe in-memory catalogue of loaded mazes and active game sessions.
  * Exposed to Spring dependency injection via {@code AppConfig}.
+ *
+ * <p>This class is a manual GoF singleton using a {@code private} constructor and an eagerly
+ * initialised {@code static final} {@code INSTANCE}. Spring exposes this exact instance through a
+ * {@code @Bean} method in {@code AppConfig}, so the bean's visibility in Spring DI is managed by
+ * the container, while the one-instance guarantee comes from {@link GameRegistry} itself rather
+ * than Spring's default singleton bean scope. Thread safety is achieved through JVM class
+ * initialisation (which guarantees safe publication of {@code INSTANCE}) combined with
+ * {@link ConcurrentHashMap} backing the maze and session maps.
  */
 public final class GameRegistry {
 
