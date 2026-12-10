@@ -38,7 +38,13 @@ public class CaveInMechanic implements TurnMechanic {
         this.cfg = cfg;
     }
 
-    /** @return {@code "CAVE_IN"} */
+    /**
+     * Returns the stable mechanic identifier used to distinguish the cave-in hazard rule
+     * within a DEPTHS {@code RuleSet}. Guaranteed non-null and constant across instances;
+     * assumes {@code LampGutterMechanic} (when active) runs after this mechanic in the same turn.
+     *
+     * @return the constant identifier {@code "CAVE_IN"}
+     */
     @Override
     public String id() {
         return "CAVE_IN";

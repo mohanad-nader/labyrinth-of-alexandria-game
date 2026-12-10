@@ -51,27 +51,55 @@ public final class LevelProfile {
         this.strategyFactory = strategyFactory;
     }
 
-    /** @return level identifier */
+    /**
+     * Returns the unique identifier for this difficulty level (for example {@code "EASY"}).
+     * Guaranteed non-null and non-blank as enforced at construction; lookups in
+     * {@link StrategyRegistry} compare it case-insensitively after trimming whitespace.
+     *
+     * @return non-blank difficulty level identifier
+     */
     public String getId() {
         return id;
     }
 
-    /** @return human-readable menu label */
+    /**
+     * Returns the human-readable menu label displayed by API clients for this level.
+     * Guaranteed non-null and non-blank as validated by the constructor.
+     *
+     * @return non-blank display label
+     */
     public String getDisplayName() {
         return displayName;
     }
 
-    /** @return summary of guardian behaviour */
+    /**
+     * Returns a short explanation of the guardian count and AI behaviour at this level.
+     * Guaranteed non-null as validated at construction, though it may be an empty string.
+     *
+     * @return non-null description text
+     */
     public String getDescription() {
         return description;
     }
 
-    /** @return number of enemies spawned at this difficulty */
+    /**
+     * Returns the target number of enemy guardians spawned when starting a session at this level.
+     * Always non-negative ({@code >= 0}); a value of {@code 0} spawns no enemies, and if a maze has
+     * fewer open floor tiles than this count, spawning stops once all floor tiles are filled.
+     *
+     * @return non-negative guardian count
+     */
     public int getEnemyCount() {
         return enemyCount;
     }
 
-    /** @return supplier constructing movement strategies for enemies */
+    /**
+     * Returns the supplier used to instantiate movement strategies for guardians of this level.
+     * Guaranteed non-null as validated at construction; callers invoke it once per guardian
+     * so strategies with per-enemy state remain isolated.
+     *
+     * @return non-null {@link EnemyMovementStrategy} factory supplier
+     */
     public Supplier<EnemyMovementStrategy> getStrategyFactory() {
         return strategyFactory;
     }

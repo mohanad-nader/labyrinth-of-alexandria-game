@@ -29,7 +29,13 @@ public class PickupMechanic implements TurnMechanic {
         this.cfg = cfg;
     }
 
-    /** @return {@code "PICKUP"} */
+    /**
+     * Returns the stable mechanic identifier used to distinguish floor pickup collection
+     * within a DEPTHS {@code RuleSet}. Guaranteed non-null and constant across instances,
+     * assuming pickup collection is evaluated only when the hero lands on a cell.
+     *
+     * @return the constant identifier {@code "PICKUP"}
+     */
     @Override
     public String id() {
         return "PICKUP";

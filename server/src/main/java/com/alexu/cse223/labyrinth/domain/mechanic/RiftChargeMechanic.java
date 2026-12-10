@@ -23,7 +23,13 @@ public class RiftChargeMechanic implements TurnMechanic {
         this.cfg = cfg;
     }
 
-    /** @return {@code "RIFT_CHARGE"} */
+    /**
+     * Returns the stable mechanic identifier used to distinguish Rift Gun charging on gem pickup
+     * within a DEPTHS {@code RuleSet}. Guaranteed non-null and constant across instances;
+     * charges cap at {@code DepthsConfig.riftMax()} without overflowing.
+     *
+     * @return the constant identifier {@code "RIFT_CHARGE"}
+     */
     @Override
     public String id() {
         return "RIFT_CHARGE";

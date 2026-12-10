@@ -12,7 +12,13 @@ import java.util.List;
  */
 public class CooldownAndEffectMechanic implements TurnMechanic {
 
-    /** @return {@code "COOLDOWN_AND_EFFECT"} */
+    /**
+     * Returns the stable mechanic identifier used to distinguish hero cooldown and timed-effect
+     * ticking within a DEPTHS {@code RuleSet}. Guaranteed non-null and constant across instances,
+     * assuming it runs once per turn at turn start before hero actions execute.
+     *
+     * @return the constant identifier {@code "COOLDOWN_AND_EFFECT"}
+     */
     @Override
     public String id() {
         return "COOLDOWN_AND_EFFECT";

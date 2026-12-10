@@ -32,7 +32,13 @@ public class AnkhSpawnMechanic implements TurnMechanic {
         this.cfg = cfg;
     }
 
-    /** @return {@code "ANKH_SPAWN"} */
+    /**
+     * Returns the stable mechanic identifier used to distinguish the Ankh spawning rule
+     * within a DEPTHS {@code RuleSet}. Guaranteed non-null and invariant across instances,
+     * assuming the rule set contains at most one Ankh-spawning mechanic.
+     *
+     * @return the constant identifier {@code "ANKH_SPAWN"}
+     */
     @Override
     public String id() {
         return "ANKH_SPAWN";

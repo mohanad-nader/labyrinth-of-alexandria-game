@@ -26,7 +26,13 @@ public class LampGutterMechanic implements TurnMechanic {
         this.cfg = cfg;
     }
 
-    /** @return {@code "LAMP_GUTTER"} */
+    /**
+     * Returns the stable mechanic identifier used to distinguish the cave-in lamp-gutter rule
+     * within a DEPTHS {@code RuleSet}. Guaranteed non-null and constant across instances,
+     * assuming {@code CaveInMechanic} emits {@code CaveInStruckEvent} earlier in the same turn.
+     *
+     * @return the constant identifier {@code "LAMP_GUTTER"}
+     */
     @Override
     public String id() {
         return "LAMP_GUTTER";

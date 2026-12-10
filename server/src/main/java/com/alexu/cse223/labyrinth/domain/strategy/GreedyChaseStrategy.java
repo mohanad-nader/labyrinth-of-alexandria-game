@@ -102,7 +102,14 @@ public class GreedyChaseStrategy implements EnemyMovementStrategy {
         return best;
     }
 
-    /** @return Manhattan sensing threshold */
+    /**
+     * Returns the inclusive Manhattan distance threshold within which this guardian switches
+     * from random patrol to greedy chasing. Guaranteed non-negative ({@code >= 0}, defaulting to
+     * {@code 5} via the no-arg constructor); a radius of {@code 0} only matches the hero's own
+     * tile, causing the guardian to patrol randomly on every move.
+     *
+     * @return non-negative inclusive Manhattan sensing radius
+     */
     public int getSensingRadius() {
         return sensingRadius;
     }

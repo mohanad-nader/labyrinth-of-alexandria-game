@@ -16,7 +16,13 @@ import java.util.List;
  */
 public class EnemyRespawnMechanic implements TurnMechanic {
 
-    /** @return {@code "ENEMY_RESPAWN"} */
+    /**
+     * Returns the stable mechanic identifier used to distinguish slain guardian respawning
+     * within a DEPTHS {@code RuleSet}. Guaranteed non-null and constant across instances;
+     * respawn timers decrement each turn down to zero without going negative.
+     *
+     * @return the constant identifier {@code "ENEMY_RESPAWN"}
+     */
     @Override
     public String id() {
         return "ENEMY_RESPAWN";
