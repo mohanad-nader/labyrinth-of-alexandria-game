@@ -3,11 +3,12 @@ package com.alexu.cse223.labyrinth.domain.strategy;
 import com.alexu.cse223.labyrinth.domain.engine.RandomSource;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * MEDIUM difficulty strategy: patrols randomly until the hero enters {@code sensingRadius},
- * then steps greedily toward the neighbour with the smallest Manhattan distance to the hero.
+ * MEDIUM difficulty strategy: takes a greedy step that strictly reduces Manhattan distance
+ * to the hero when the hero is within {@code sensingRadius}; otherwise falls back to a random walk.
  */
 public class GreedyChaseStrategy implements EnemyMovementStrategy {
 
@@ -36,14 +37,18 @@ public class GreedyChaseStrategy implements EnemyMovementStrategy {
     }
 
     /**
-     * Moves greedily closer to the hero when within {@code sensingRadius}, or walks randomly otherwise.
+     * Computes the next position by taking a greedy step that strictly reduces Manhattan distance
+     * when the hero is within {@code sensingRadius}. Among equally optimal distance-reducing
+     * neighbours, ties are broken uniformly via {@code randomSource}. Falls back to a random walk
+     * across free walkable neighbours when the hero is outside {@code sensingRadius} or when no
+     * free neighbour strictly reduces the distance, and stays put if boxed in.
      *
      * @param currentPosition     enemy's current coordinate
      * @param maze                current labyrinth grid
      * @param heroPosition        hero's current coordinate
      * @param otherEnemyPositions coordinates occupied by other enemies
      * @param randomSource        seeded randomness source
-     * @return next position, or {@code currentPosition} when boxed in
+     * @return next position, or {@code currentPosition} when boxed in or already on the hero
      */
     @Override
     public Position nextMove(Position currentPosition,
@@ -62,21 +67,39 @@ public class GreedyChaseStrategy implements EnemyMovementStrategy {
             return currentPosition;
         }
 
-        if (heroPosition != null && currentPosition.manhattanDistance(heroPosition) <= sensingRadius) {
-            Position best = candidates.get(0);
-            int bestDistance = best.manhattanDistance(heroPosition);
-            for (int i = 1; i < candidates.size(); i++) {
-                Position candidate = candidates.get(i);
-                int distance = candidate.manhattanDistance(heroPosition);
-                if (distance < bestDistance) {
-                    best = candidate;
-                    bestDistance = distance;
+        if (heroPosition != null) {
+            int currentDistance = currentPosition.manhattanDistance(heroPosition);
+            if (currentDistance <= sensingRadius) {
+                List<Position> bestCandidates = findBestImprovingNeighbours(
+                    candidates, heroPosition, currentDistance);
+                if (!bestCandidates.isEmpty()) {
+                    if (bestCandidates.size() == 1) {
+                        return bestCandidates.get(0);
+                    }
+                    return bestCandidates.get(randomSource.nextInt(bestCandidates.size()));
                 }
             }
-            return best;
         }
 
         return candidates.get(randomSource.nextInt(candidates.size()));
+    }
+
+    private static List<Position> findBestImprovingNeighbours(List<Position> candidates,
+                                                              Position heroPosition,
+                                                              int currentDistance) {
+        int bestDistance = currentDistance;
+        List<Position> best = new ArrayList<>();
+        for (Position candidate : candidates) {
+            int distance = candidate.manhattanDistance(heroPosition);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best.clear();
+                best.add(candidate);
+            } else if (distance == bestDistance && distance < currentDistance) {
+                best.add(candidate);
+            }
+        }
+        return best;
     }
 
     /** @return Manhattan sensing threshold */
