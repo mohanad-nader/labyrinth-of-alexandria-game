@@ -29,8 +29,12 @@ import com.alexu.cse223.labyrinth.domain.rules.RuleSet;
 import com.alexu.cse223.labyrinth.domain.strategy.EnemyMovementStrategy;
 import com.alexu.cse223.labyrinth.domain.strategy.LevelProfile;
 import com.alexu.cse223.labyrinth.domain.strategy.RandomWalkStrategy;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -255,6 +259,77 @@ class CreationTest {
             assertEquals(2, state.getEnemies().size());
             verify(mockFactory, times(2))
                 .createEnemy(anyString(), any(Position.class), org.mockito.ArgumentMatchers.same(mockStrategy));
+        }
+
+        @Test
+        @DisplayName("builds identical sessions when given the same seed, fixed Clock, and ID supplier")
+        void sessionBuilder_buildsIdenticalSessionsWithFixedClockAndIdSupplier() {
+            Clock fixedClock = Clock.fixed(Instant.parse("2026-12-10T10:00:00Z"), ZoneOffset.UTC);
+            Supplier<String> fixedIds = () -> "fixed-session-42";
+            EntityFactory factory = new CatacombEntityFactory();
+            RuleSet depths = TestDoubles.depthsRules();
+            HazardPlacer placer = new HazardPlacer();
+
+            GameState first = new GameSessionBuilder()
+                .playerName("Nadia")
+                .maze(walledArena())
+                .levelProfile(EASY_PROFILE)
+                .seed(42L)
+                .clock(fixedClock)
+                .idSupplier(fixedIds)
+                .entityFactory(factory)
+                .ruleSet(depths)
+                .hazardPlacer(placer)
+                .build();
+
+            GameState second = new GameSessionBuilder()
+                .playerName("Nadia")
+                .maze(walledArena())
+                .levelProfile(EASY_PROFILE)
+                .seed(42L)
+                .clock(fixedClock)
+                .idSupplier(fixedIds)
+                .entityFactory(factory)
+                .ruleSet(depths)
+                .hazardPlacer(placer)
+                .build();
+
+            assertEquals(first.getGameId(), second.getGameId());
+            assertEquals("fixed-session-42", first.getGameId());
+            assertEquals(first.getPlayerName(), second.getPlayerName());
+            assertEquals(first.getLevelId(), second.getLevelId());
+            assertEquals(first.getSeed(), second.getSeed());
+            assertEquals(fixedClock.millis(), first.getStartTimeMs());
+            assertEquals(first.getStartTimeMs(), second.getStartTimeMs());
+            assertEquals(first.getStatus(), second.getStatus());
+            assertEquals(first.getTurnNumber(), second.getTurnNumber());
+            assertEquals(first.getNextCaveInTurn(), second.getNextCaveInTurn());
+            assertEquals(first.getHero().getPosition(), second.getHero().getPosition());
+            assertEquals(first.getHero().getLives(), second.getHero().getLives());
+            assertEquals(first.getPickups(), second.getPickups());
+            assertEquals(
+                first.getEnemies().stream().map(e -> e.getId() + "@" + e.getPosition()).toList(),
+                second.getEnemies().stream().map(e -> e.getId() + "@" + e.getPosition()).toList());
+            for (int y = 0; y < first.getMaze().getHeight(); y++) {
+                for (int x = 0; x < first.getMaze().getWidth(); x++) {
+                    assertEquals(
+                        first.getMaze().getCell(p(x, y)).getType(),
+                        second.getMaze().getCell(p(x, y)).getType());
+                }
+            }
+        }
+
+        @Test
+        @DisplayName("rejects null Clock, null ID supplier, or blank generated IDs")
+        void sessionBuilder_validatesClockAndIdSupplier() {
+            assertThrows(IllegalArgumentException.class, () -> new GameSessionBuilder().clock(null));
+            assertThrows(IllegalArgumentException.class, () -> new GameSessionBuilder().idSupplier(null));
+            assertThrows(IllegalStateException.class, () -> new GameSessionBuilder()
+                .maze(TestMazes.arena())
+                .levelProfile(EASY_PROFILE)
+                .entityFactory(new CatacombEntityFactory())
+                .idSupplier(() -> "  ")
+                .build());
         }
 
         @Test

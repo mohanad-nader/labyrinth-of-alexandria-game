@@ -10,9 +10,11 @@ import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 import com.alexu.cse223.labyrinth.domain.rules.RuleSet;
 import com.alexu.cse223.labyrinth.domain.strategy.LevelProfile;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * GoF Builder: assembles a complete, deterministic {@link GameState} session step by step.
@@ -25,6 +27,8 @@ public class GameSessionBuilder {
     private Maze maze;
     private LevelProfile levelProfile;
     private Long seed;
+    private Clock clock = Clock.systemUTC();
+    private Supplier<String> idSupplier = () -> UUID.randomUUID().toString();
     private double gemSpawnProbability = 0.15;
     private int maxGemsOnBoard = 3;
     private int initialLives = 3;
@@ -67,13 +71,44 @@ public class GameSessionBuilder {
     }
 
     /**
-     * Sets the deterministic RNG seed, or {@code null} to derive one from the system clock.
+     * Sets the deterministic RNG seed, or {@code null} to derive one from the configured {@link Clock}.
      *
      * @param seed RNG seed
      * @return this builder
      */
     public GameSessionBuilder seed(Long seed) {
         this.seed = seed;
+        return this;
+    }
+
+    /**
+     * Sets the {@link Clock} used to supply the session start timestamp and fallback seed.
+     * Defaults to {@link Clock#systemUTC()}.
+     *
+     * @param clock clock instance, non-null
+     * @return this builder
+     * @throws IllegalArgumentException if {@code clock} is null
+     */
+    public GameSessionBuilder clock(Clock clock) {
+        if (clock == null) {
+            throw new IllegalArgumentException("Clock must not be null");
+        }
+        this.clock = clock;
+        return this;
+    }
+
+    /**
+     * Sets the supplier producing the unique session identifier. Defaults to random UUID strings.
+     *
+     * @param idSupplier supplier returning non-blank session IDs, non-null
+     * @return this builder
+     * @throws IllegalArgumentException if {@code idSupplier} is null
+     */
+    public GameSessionBuilder idSupplier(Supplier<String> idSupplier) {
+        if (idSupplier == null) {
+            throw new IllegalArgumentException("ID supplier must not be null");
+        }
+        this.idSupplier = idSupplier;
         return this;
     }
 
@@ -178,13 +213,18 @@ public class GameSessionBuilder {
             throw new IllegalStateException("Invalid gem spawn configuration");
         }
 
-        long actualSeed = seed != null ? seed : System.currentTimeMillis();
+        long nowMs = clock.millis();
+        long actualSeed = seed != null ? seed : nowMs;
+        String gameId = idSupplier.get();
+        if (gameId == null || gameId.isBlank()) {
+            throw new IllegalStateException("Session ID supplier must return a non-blank ID");
+        }
         RandomSource rng = new SeededRandomSource(actualSeed);
         Hero hero = new Hero(maze.getEntrance(), initialLives, maxLives);
         List<Enemy> enemies = spawnEnemies(rng);
 
         GameState state = new GameState(
-            UUID.randomUUID().toString(),
+            gameId,
             playerName,
             maze,
             hero,
@@ -194,7 +234,7 @@ public class GameSessionBuilder {
             0,
             levelProfile.getId(),
             actualSeed,
-            System.currentTimeMillis(),
+            nowMs,
             rng,
             gemSpawnProbability,
             maxGemsOnBoard);
