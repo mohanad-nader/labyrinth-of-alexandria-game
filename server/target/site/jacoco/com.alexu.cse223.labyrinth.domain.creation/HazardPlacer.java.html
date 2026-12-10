@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HazardPlacer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.creation</a> &gt; <span class="el_source">HazardPlacer.java</span></div><h1>HazardPlacer.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.creation;
+
+import com.alexu.cse223.labyrinth.domain.engine.RandomSource;
+import com.alexu.cse223.labyrinth.domain.model.CellType;
+import com.alexu.cse223.labyrinth.domain.model.Enemy;
+import com.alexu.cse223.labyrinth.domain.model.GameState;
+import com.alexu.cse223.labyrinth.domain.model.Gem;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.Pickup;
+import com.alexu.cse223.labyrinth.domain.model.PickupKind;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import com.alexu.cse223.labyrinth.domain.rules.DepthsConfig;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Places initial DEPTHS world elements (cracked shortcut walls and a pickaxe pickup)
+ * on a session's private maze copy using the session's seeded {@link RandomSource}.
+ */
+<span class="fc" id="L22">public class HazardPlacer {</span>
+
+    /**
+     * Cracks up to {@code cfg.crackedWalls()} interior walls and places one {@link PickupKind#PICKAXE}
+     * pickup on an unoccupied floor cell.
+     *
+     * @param state session state whose maze copy and pickup list are initialized
+     * @param cfg   DEPTHS balance settings
+     * @throws IllegalArgumentException if {@code state} or {@code cfg} is null
+     */
+    public void place(GameState state, DepthsConfig cfg) {
+<span class="pc bpc" id="L33" title="2 of 4 branches missed.">        if (state == null || cfg == null) {</span>
+<span class="nc" id="L34">            throw new IllegalArgumentException(&quot;GameState and DepthsConfig must not be null&quot;);</span>
+        }
+<span class="fc" id="L36">        Maze maze = state.getMaze();</span>
+<span class="fc" id="L37">        RandomSource rng = state.getRandomSource();</span>
+
+<span class="fc" id="L39">        crackInteriorWalls(maze, rng, cfg.crackedWalls());</span>
+<span class="fc" id="L40">        placeInitialPickaxe(state, rng);</span>
+<span class="fc" id="L41">    }</span>
+
+    private void crackInteriorWalls(Maze maze, RandomSource rng, int targetCount) {
+<span class="pc bpc" id="L44" title="1 of 2 branches missed.">        if (targetCount &lt;= 0) {</span>
+<span class="nc" id="L45">            return;</span>
+        }
+<span class="fc" id="L47">        List&lt;Position&gt; bridgeWalls = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L48">        List&lt;Position&gt; fallbackWalls = new ArrayList&lt;&gt;();</span>
+
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        for (int y = 1; y &lt; maze.getHeight() - 1; y++) {</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">            for (int x = 1; x &lt; maze.getWidth() - 1; x++) {</span>
+<span class="fc" id="L52">                Position pos = new Position(x, y);</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">                if (maze.getCell(pos).getType() != CellType.WALL) {</span>
+<span class="fc" id="L54">                    continue;</span>
+                }
+<span class="fc bfc" id="L56" title="All 2 branches covered.">                if (isBridgeWall(maze, x, y)) {</span>
+<span class="fc" id="L57">                    bridgeWalls.add(pos);</span>
+                } else {
+<span class="fc" id="L59">                    fallbackWalls.add(pos);</span>
+                }
+            }
+        }
+
+<span class="fc" id="L64">        int cracked = crackFromPool(maze, rng, bridgeWalls, targetCount);</span>
+<span class="pc bpc" id="L65" title="1 of 2 branches missed.">        if (cracked &lt; targetCount) {</span>
+<span class="nc" id="L66">            crackFromPool(maze, rng, fallbackWalls, targetCount - cracked);</span>
+        }
+<span class="fc" id="L68">    }</span>
+
+    private static boolean isBridgeWall(Maze maze, int x, int y) {
+<span class="fc bfc" id="L71" title="All 2 branches covered.">        boolean horizontal = maze.getCell(new Position(x - 1, y)).isWalkableByHero()</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">            &amp;&amp; maze.getCell(new Position(x + 1, y)).isWalkableByHero();</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        boolean vertical = maze.getCell(new Position(x, y - 1)).isWalkableByHero()</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">            &amp;&amp; maze.getCell(new Position(x, y + 1)).isWalkableByHero();</span>
+<span class="fc bfc" id="L75" title="All 4 branches covered.">        return horizontal || vertical;</span>
+    }
+
+    private static int crackFromPool(Maze maze, RandomSource rng, List&lt;Position&gt; pool, int limit) {
+<span class="fc" id="L79">        int placed = 0;</span>
+<span class="pc bpc" id="L80" title="1 of 4 branches missed.">        while (placed &lt; limit &amp;&amp; !pool.isEmpty()) {</span>
+<span class="fc" id="L81">            Position chosen = pool.remove(rng.nextInt(pool.size()));</span>
+<span class="fc" id="L82">            maze.setCellType(chosen, CellType.CRACKED_WALL);</span>
+<span class="fc" id="L83">            placed++;</span>
+<span class="fc" id="L84">        }</span>
+<span class="fc" id="L85">        return placed;</span>
+    }
+
+    private void placeInitialPickaxe(GameState state, RandomSource rng) {
+<span class="fc" id="L89">        Set&lt;Position&gt; occupied = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L90">        occupied.add(state.getHero().getPosition());</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">        for (Enemy enemy : state.getEnemies()) {</span>
+<span class="fc" id="L92">            occupied.add(enemy.getPosition());</span>
+<span class="fc" id="L93">        }</span>
+<span class="pc bpc" id="L94" title="1 of 2 branches missed.">        for (Gem gem : state.getActiveGems()) {</span>
+<span class="nc" id="L95">            occupied.add(gem.getPosition());</span>
+<span class="nc" id="L96">        }</span>
+<span class="pc bpc" id="L97" title="1 of 2 branches missed.">        for (Pickup pickup : state.getPickups()) {</span>
+<span class="nc" id="L98">            occupied.add(pickup.position());</span>
+<span class="nc" id="L99">        }</span>
+
+<span class="fc" id="L101">        List&lt;Position&gt; candidates = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        for (Position floor : state.getMaze().getFloorPositions()) {</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">            if (!occupied.contains(floor)) {</span>
+<span class="fc" id="L104">                candidates.add(floor);</span>
+            }
+<span class="fc" id="L106">        }</span>
+<span class="pc bpc" id="L107" title="1 of 2 branches missed.">        if (!candidates.isEmpty()) {</span>
+<span class="fc" id="L108">            Position pos = candidates.get(rng.nextInt(candidates.size()));</span>
+<span class="fc" id="L109">            state.getPickups().add(new Pickup(PickupKind.PICKAXE, pos));</span>
+        }
+<span class="fc" id="L111">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

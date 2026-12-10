@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Cell.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.model</a> &gt; <span class="el_source">Cell.java</span></div><h1>Cell.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.model;
+
+/**
+ * Represents a single tile inside the labyrinth grid.
+ * Loophole tiles store a reference to their paired destination loophole cell.
+ */
+public class Cell {
+    private CellType type;                 // v2: mutable only through setType (pickaxe / cave-in)
+    private final Position position;
+    private Cell pairedLoophole;
+
+    /**
+     * Constructs a cell of the given terrain type at a fixed position.
+     *
+     * @param type     non-null terrain type
+     * @param position non-null grid coordinate
+     * @throws IllegalArgumentException if type or position is null
+     */
+<span class="fc" id="L19">    public Cell(CellType type, Position position) {</span>
+<span class="fc bfc" id="L20" title="All 4 branches covered.">        if (type == null || position == null) {</span>
+<span class="fc" id="L21">            throw new IllegalArgumentException(&quot;Cell type and position must not be null&quot;);</span>
+        }
+<span class="fc" id="L23">        this.type = type;</span>
+<span class="fc" id="L24">        this.position = position;</span>
+<span class="fc" id="L25">    }</span>
+
+    /**
+     * Indicates whether the hero may step into this cell.
+     * The hero can enter every cell except {@link CellType#WALL}
+     * (and the v2 solid types CRACKED_WALL and RUBBLE).
+     *
+     * @return true if walkable by the hero, false if the cell is solid
+     */
+    public boolean isWalkableByHero() {
+<span class="fc bfc" id="L35" title="All 6 branches covered.">        return type != CellType.WALL &amp;&amp; type != CellType.CRACKED_WALL &amp;&amp; type != CellType.RUBBLE;</span>
+    }
+
+    /**
+     * v2: the only legal terrain transitions in the game.
+     * WALL to CRACKED_WALL (placement), CRACKED_WALL to FLOOR (pickaxe),
+     * FLOOR to RUBBLE (cave-in), RUBBLE to FLOOR (strike).
+     *
+     * @param next the new terrain type
+     * @throws IllegalStateException if the transition is not one of the four above
+     */
+    public void setType(CellType next) {
+<span class="fc bfc" id="L47" title="All 16 branches covered.">        boolean ok = (type == CellType.WALL &amp;&amp; next == CellType.CRACKED_WALL)</span>
+                || (type == CellType.CRACKED_WALL &amp;&amp; next == CellType.FLOOR)
+                || (type == CellType.FLOOR &amp;&amp; next == CellType.RUBBLE)
+                || (type == CellType.RUBBLE &amp;&amp; next == CellType.FLOOR);
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        if (!ok) {</span>
+<span class="fc" id="L52">            throw new IllegalStateException(&quot;Illegal terrain change &quot; + type + &quot; -&gt; &quot; + next + &quot; at &quot; + position);</span>
+        }
+<span class="fc" id="L54">        this.type = next;</span>
+<span class="fc" id="L55">    }</span>
+
+    /**
+     * Indicates whether an enemy guardian may move into this cell.
+     * Spec constraint: enemies never enter WALL, WELL, or LOOPHOLE cells.
+     *
+     * @return true only for FLOOR, ENTRANCE, or EXIT
+     */
+    public boolean isWalkableByEnemy() {
+<span class="fc bfc" id="L64" title="All 6 branches covered.">        return type == CellType.FLOOR</span>
+                || type == CellType.ENTRANCE
+                || type == CellType.EXIT;
+    }
+
+    /**
+     * Returns the terrain type of this cell.
+     *
+     * @return non-null {@link CellType}
+     */
+    public CellType getType() {
+<span class="fc" id="L75">        return type;</span>
+    }
+
+    /**
+     * Returns the coordinate of this cell.
+     *
+     * @return immutable {@link Position}
+     */
+    public Position getPosition() {
+<span class="fc" id="L84">        return position;</span>
+    }
+
+    /**
+     * Links this loophole cell to its teleport partner.
+     *
+     * @param pair destination loophole cell, must be of type LOOPHOLE and distinct from this cell
+     * @throws IllegalStateException    if this cell is not a LOOPHOLE
+     * @throws IllegalArgumentException if pair is null, not a LOOPHOLE, or points to itself
+     */
+    public void setPairedLoophole(Cell pair) {
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (this.type != CellType.LOOPHOLE) {</span>
+<span class="fc" id="L96">            throw new IllegalStateException(&quot;Only LOOPHOLE cells can have a paired loophole&quot;);</span>
+        }
+<span class="fc bfc" id="L98" title="All 6 branches covered.">        if (pair == null || pair.getType() != CellType.LOOPHOLE || pair == this) {</span>
+<span class="fc" id="L99">            throw new IllegalArgumentException(&quot;Paired cell must be a distinct LOOPHOLE cell&quot;);</span>
+        }
+<span class="fc" id="L101">        this.pairedLoophole = pair;</span>
+<span class="fc" id="L102">    }</span>
+
+    /**
+     * Returns the partner cell this loophole teleports the hero to, or null if not a loophole.
+     *
+     * @return paired {@link Cell} or null
+     */
+    public Cell getPairedLoophole() {
+<span class="fc" id="L110">        return pairedLoophole;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

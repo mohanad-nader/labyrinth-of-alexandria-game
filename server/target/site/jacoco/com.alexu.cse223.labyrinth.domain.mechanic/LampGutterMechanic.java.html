@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LampGutterMechanic.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.mechanic</a> &gt; <span class="el_source">LampGutterMechanic.java</span></div><h1>LampGutterMechanic.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.mechanic;
+
+import com.alexu.cse223.labyrinth.domain.events.CaveInStruckEvent;
+import com.alexu.cse223.labyrinth.domain.events.EffectAppliedEvent;
+import com.alexu.cse223.labyrinth.domain.events.GameEvent;
+import com.alexu.cse223.labyrinth.domain.model.GameState;
+import com.alexu.cse223.labyrinth.domain.rules.DepthsConfig;
+import com.alexu.cse223.labyrinth.domain.rules.Effects;
+import com.alexu.cse223.labyrinth.domain.rules.TurnContext;
+import com.alexu.cse223.labyrinth.domain.rules.TurnMechanic;
+
+/**
+ * DEPTHS mechanic: inflicts {@link Effects#LAMP_GUTTER} whenever cave-in dust reaches the hero,
+ * reducing lamp visibility for {@link DepthsConfig#gutterTurns()} turns.
+ */
+public class LampGutterMechanic implements TurnMechanic {
+
+    private final DepthsConfig cfg;
+
+    /**
+     * Creates a lamp gutter mechanic configured with DEPTHS balance numbers.
+     *
+     * @param cfg balance config, non-null
+     */
+<span class="fc" id="L25">    public LampGutterMechanic(DepthsConfig cfg) {</span>
+<span class="fc" id="L26">        this.cfg = cfg;</span>
+<span class="fc" id="L27">    }</span>
+
+    /** @return {@code &quot;LAMP_GUTTER&quot;} */
+    @Override
+    public String id() {
+<span class="nc" id="L32">        return &quot;LAMP_GUTTER&quot;;</span>
+    }
+
+    /**
+     * Checks whether a {@link CaveInStruckEvent} with {@code dust == true} happened this turn and,
+     * if the hero is still alive, applies {@link Effects#LAMP_GUTTER}.
+     *
+     * @param s current game state
+     * @param c turn context
+     */
+    @Override
+    public void onTurnEnd(GameState s, TurnContext c) {
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (s.isFinished()) {</span>
+<span class="fc" id="L45">            return;</span>
+        }
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        for (GameEvent event : s.getLastTurnEvents()) {</span>
+<span class="fc bfc" id="L48" title="All 4 branches covered.">            if (event instanceof CaveInStruckEvent struck &amp;&amp; struck.isDust()) {</span>
+<span class="fc" id="L49">                s.getHero().addEffect(Effects.LAMP_GUTTER, cfg.gutterTurns());</span>
+<span class="fc" id="L50">                c.emit(new EffectAppliedEvent(s.getGameId(), Effects.LAMP_GUTTER, cfg.gutterTurns()));</span>
+<span class="fc" id="L51">                return;</span>
+            }
+<span class="fc" id="L53">        }</span>
+<span class="fc" id="L54">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

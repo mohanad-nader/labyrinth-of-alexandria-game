@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GreedyChaseStrategy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.strategy</a> &gt; <span class="el_source">GreedyChaseStrategy.java</span></div><h1>GreedyChaseStrategy.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.strategy;
+
+import com.alexu.cse223.labyrinth.domain.engine.RandomSource;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import java.util.List;
+
+/**
+ * MEDIUM difficulty strategy: patrols randomly until the hero enters {@code sensingRadius},
+ * then steps greedily toward the neighbour with the smallest Manhattan distance to the hero.
+ */
+public class GreedyChaseStrategy implements EnemyMovementStrategy {
+
+    private static final int DEFAULT_SENSING_RADIUS = 5;
+
+    private final int sensingRadius;
+
+    /**
+     * Creates a greedy chase strategy with the default sensing radius (5).
+     */
+    public GreedyChaseStrategy() {
+<span class="fc" id="L22">        this(DEFAULT_SENSING_RADIUS);</span>
+<span class="fc" id="L23">    }</span>
+
+    /**
+     * Creates a greedy chase strategy with the given sensing threshold.
+     *
+     * @param sensingRadius Manhattan distance within which the enemy detects and chases the hero
+     * @throws IllegalArgumentException if {@code sensingRadius &lt; 0}
+     */
+<span class="fc" id="L31">    public GreedyChaseStrategy(int sensingRadius) {</span>
+<span class="fc bfc" id="L32" title="All 2 branches covered.">        if (sensingRadius &lt; 0) {</span>
+<span class="fc" id="L33">            throw new IllegalArgumentException(&quot;Sensing radius must be non-negative: &quot; + sensingRadius);</span>
+        }
+<span class="fc" id="L35">        this.sensingRadius = sensingRadius;</span>
+<span class="fc" id="L36">    }</span>
+
+    /**
+     * Moves greedily closer to the hero when within {@code sensingRadius}, or walks randomly otherwise.
+     *
+     * @param currentPosition     enemy's current coordinate
+     * @param maze                current labyrinth grid
+     * @param heroPosition        hero's current coordinate
+     * @param otherEnemyPositions coordinates occupied by other enemies
+     * @param randomSource        seeded randomness source
+     * @return next position, or {@code currentPosition} when boxed in
+     */
+    @Override
+    public Position nextMove(Position currentPosition,
+                             Maze maze,
+                             Position heroPosition,
+                             List&lt;Position&gt; otherEnemyPositions,
+                             RandomSource randomSource) {
+<span class="pc bpc" id="L54" title="1 of 4 branches missed.">        if (heroPosition != null &amp;&amp; currentPosition.equals(heroPosition)) {</span>
+<span class="fc" id="L55">            return currentPosition;</span>
+        }
+<span class="fc" id="L57">        List&lt;Position&gt; candidates = maze.getWalkableNeighboursForEnemy(currentPosition);</span>
+<span class="pc bpc" id="L58" title="1 of 2 branches missed.">        if (otherEnemyPositions != null) {</span>
+<span class="fc" id="L59">            candidates.removeAll(otherEnemyPositions);</span>
+        }
+<span class="pc bpc" id="L61" title="1 of 2 branches missed.">        if (candidates.isEmpty()) {</span>
+<span class="nc" id="L62">            return currentPosition;</span>
+        }
+
+<span class="pc bpc" id="L65" title="1 of 4 branches missed.">        if (heroPosition != null &amp;&amp; currentPosition.manhattanDistance(heroPosition) &lt;= sensingRadius) {</span>
+<span class="fc" id="L66">            Position best = candidates.get(0);</span>
+<span class="fc" id="L67">            int bestDistance = best.manhattanDistance(heroPosition);</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">            for (int i = 1; i &lt; candidates.size(); i++) {</span>
+<span class="fc" id="L69">                Position candidate = candidates.get(i);</span>
+<span class="fc" id="L70">                int distance = candidate.manhattanDistance(heroPosition);</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">                if (distance &lt; bestDistance) {</span>
+<span class="fc" id="L72">                    best = candidate;</span>
+<span class="fc" id="L73">                    bestDistance = distance;</span>
+                }
+            }
+<span class="fc" id="L76">            return best;</span>
+        }
+
+<span class="fc" id="L79">        return candidates.get(randomSource.nextInt(candidates.size()));</span>
+    }
+
+    /** @return Manhattan sensing threshold */
+    public int getSensingRadius() {
+<span class="fc" id="L84">        return sensingRadius;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

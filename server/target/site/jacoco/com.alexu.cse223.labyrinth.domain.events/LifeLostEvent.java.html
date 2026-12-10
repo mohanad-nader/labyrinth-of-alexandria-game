@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LifeLostEvent.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.events</a> &gt; <span class="el_source">LifeLostEvent.java</span></div><h1>LifeLostEvent.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.events;
+
+import com.alexu.cse223.labyrinth.domain.model.Position;
+
+/** Emitted whenever the hero loses a life and returns to the ENTRANCE. */
+public class LifeLostEvent extends GameEvent {
+    private final int currentLives;
+    private final String cause;
+    private final Position respawnPosition;
+    private final double compassBearing;
+    private final String compassDirection;
+
+    /**
+     * Creates the event.
+     *
+     * @param gameId session this event belongs to
+     * @param currentLives lives remaining after the loss
+     * @param cause what cost the life, e.g. ENEMY or WELL
+     * @param respawnPosition cell the hero was returned to
+     * @param compassBearing compass bearing in degrees, 0 = North
+     * @param compassDirection 8-point cardinal label of the bearing
+     */
+    public LifeLostEvent(String gameId, int currentLives, String cause, Position respawnPosition, double compassBearing, String compassDirection) {
+<span class="fc" id="L24">        super(gameId, &quot;LifeLost&quot;);</span>
+<span class="fc" id="L25">        this.currentLives = currentLives;</span>
+<span class="fc" id="L26">        this.cause = cause;</span>
+<span class="fc" id="L27">        this.respawnPosition = respawnPosition;</span>
+<span class="fc" id="L28">        this.compassBearing = compassBearing;</span>
+<span class="fc" id="L29">        this.compassDirection = compassDirection;</span>
+<span class="fc" id="L30">    }</span>
+
+    /** @return lives remaining after the loss */
+<span class="fc" id="L33">    public int getCurrentLives() { return currentLives; }</span>
+
+    /** @return what cost the life, e.g. ENEMY or WELL */
+<span class="fc" id="L36">    public String getCause() { return cause; }</span>
+
+    /** @return cell the hero was returned to */
+<span class="fc" id="L39">    public Position getRespawnPosition() { return respawnPosition; }</span>
+
+    /** @return compass bearing in degrees, 0 = North */
+<span class="fc" id="L42">    public double getCompassBearing() { return compassBearing; }</span>
+
+    /** @return 8-point cardinal label of the bearing */
+<span class="fc" id="L45">    public String getCompassDirection() { return compassDirection; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

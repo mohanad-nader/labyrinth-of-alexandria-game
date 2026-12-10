@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameSessionBuilder.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.creation</a> &gt; <span class="el_source">GameSessionBuilder.java</span></div><h1>GameSessionBuilder.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.creation;
+
+import com.alexu.cse223.labyrinth.domain.engine.RandomSource;
+import com.alexu.cse223.labyrinth.domain.engine.SeededRandomSource;
+import com.alexu.cse223.labyrinth.domain.model.Enemy;
+import com.alexu.cse223.labyrinth.domain.model.GameState;
+import com.alexu.cse223.labyrinth.domain.model.GameStatus;
+import com.alexu.cse223.labyrinth.domain.model.Hero;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import com.alexu.cse223.labyrinth.domain.rules.RuleSet;
+import com.alexu.cse223.labyrinth.domain.strategy.LevelProfile;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * GoF Builder: assembles a complete, deterministic {@link GameState} session step by step.
+ */
+<span class="fc" id="L20">public class GameSessionBuilder {</span>
+
+    private static final int MIN_ENEMY_ENTRANCE_DISTANCE = 3;
+
+<span class="fc" id="L24">    private String playerName = &quot;Explorer&quot;;</span>
+    private Maze maze;
+    private LevelProfile levelProfile;
+    private Long seed;
+<span class="fc" id="L28">    private double gemSpawnProbability = 0.15;</span>
+<span class="fc" id="L29">    private int maxGemsOnBoard = 3;</span>
+<span class="fc" id="L30">    private int initialLives = 3;</span>
+<span class="fc" id="L31">    private int maxLives = 5;</span>
+    private EntityFactory entityFactory;
+<span class="fc" id="L33">    private RuleSet ruleSet = RuleSet.classic();</span>
+    private HazardPlacer hazardPlacer;
+
+    /**
+     * Sets the explorer display name (defaults to {@code &quot;Explorer&quot;} when null or blank).
+     *
+     * @param playerName player display name
+     * @return this builder
+     */
+    public GameSessionBuilder playerName(String playerName) {
+<span class="fc bfc" id="L43" title="All 4 branches covered.">        this.playerName = (playerName == null || playerName.isBlank()) ? &quot;Explorer&quot; : playerName.trim();</span>
+<span class="fc" id="L44">        return this;</span>
+    }
+
+    /**
+     * Sets the session maze (should be a private copy when mutating terrain in DEPTHS).
+     *
+     * @param maze validated labyrinth
+     * @return this builder
+     */
+    public GameSessionBuilder maze(Maze maze) {
+<span class="fc" id="L54">        this.maze = maze;</span>
+<span class="fc" id="L55">        return this;</span>
+    }
+
+    /**
+     * Sets the difficulty level profile determining enemy count and AI strategies.
+     *
+     * @param levelProfile registered difficulty profile
+     * @return this builder
+     */
+    public GameSessionBuilder levelProfile(LevelProfile levelProfile) {
+<span class="fc" id="L65">        this.levelProfile = levelProfile;</span>
+<span class="fc" id="L66">        return this;</span>
+    }
+
+    /**
+     * Sets the deterministic RNG seed, or {@code null} to derive one from the system clock.
+     *
+     * @param seed RNG seed
+     * @return this builder
+     */
+    public GameSessionBuilder seed(Long seed) {
+<span class="fc" id="L76">        this.seed = seed;</span>
+<span class="fc" id="L77">        return this;</span>
+    }
+
+    /**
+     * Sets the per-turn probability of spawning a new gem.
+     *
+     * @param gemSpawnProbability probability in {@code [0.0, 1.0]}
+     * @return this builder
+     */
+    public GameSessionBuilder gemSpawnProbability(double gemSpawnProbability) {
+<span class="fc" id="L87">        this.gemSpawnProbability = gemSpawnProbability;</span>
+<span class="fc" id="L88">        return this;</span>
+    }
+
+    /**
+     * Sets the maximum number of simultaneous uncollected gems allowed on the grid.
+     *
+     * @param maxGemsOnBoard non-negative gem cap
+     * @return this builder
+     */
+    public GameSessionBuilder maxGemsOnBoard(int maxGemsOnBoard) {
+<span class="fc" id="L98">        this.maxGemsOnBoard = maxGemsOnBoard;</span>
+<span class="fc" id="L99">        return this;</span>
+    }
+
+    /**
+     * Sets the hero's starting lives.
+     *
+     * @param initialLives positive life count
+     * @return this builder
+     */
+    public GameSessionBuilder initialLives(int initialLives) {
+<span class="fc" id="L109">        this.initialLives = initialLives;</span>
+<span class="fc" id="L110">        return this;</span>
+    }
+
+    /**
+     * Sets the hero's upper life cap.
+     *
+     * @param maxLives maximum lives reachable via gems or healing
+     * @return this builder
+     */
+    public GameSessionBuilder maxLives(int maxLives) {
+<span class="fc" id="L120">        this.maxLives = maxLives;</span>
+<span class="fc" id="L121">        return this;</span>
+    }
+
+    /**
+     * Sets the Factory Method creator used to instantiate enemies.
+     *
+     * @param entityFactory entity factory
+     * @return this builder
+     */
+    public GameSessionBuilder entityFactory(EntityFactory entityFactory) {
+<span class="fc" id="L131">        this.entityFactory = entityFactory;</span>
+<span class="fc" id="L132">        return this;</span>
+    }
+
+    /**
+     * Sets the session rule set (defaults to {@link RuleSet#classic()} if null).
+     *
+     * @param ruleSet CLASSIC or DEPTHS rule bundle
+     * @return this builder
+     */
+    public GameSessionBuilder ruleSet(RuleSet ruleSet) {
+<span class="pc bpc" id="L142" title="1 of 2 branches missed.">        this.ruleSet = ruleSet != null ? ruleSet : RuleSet.classic();</span>
+<span class="fc" id="L143">        return this;</span>
+    }
+
+    /**
+     * Sets the optional DEPTHS hazard placer invoked when building a DEPTHS session.
+     *
+     * @param hazardPlacer DEPTHS cracked-wall and pickup placer
+     * @return this builder
+     */
+    public GameSessionBuilder hazardPlacer(HazardPlacer hazardPlacer) {
+<span class="fc" id="L153">        this.hazardPlacer = hazardPlacer;</span>
+<span class="fc" id="L154">        return this;</span>
+    }
+
+    /**
+     * Validates configuration, spawns hero and guardians, wires the rule set, and places DEPTHS
+     * hazards when active.
+     *
+     * @return initialized {@link GameState}
+     * @throws IllegalStateException if required fields or numeric bounds are invalid
+     */
+    public GameState build() {
+<span class="fc bfc" id="L165" title="All 2 branches covered.">        if (maze == null) {</span>
+<span class="fc" id="L166">            throw new IllegalStateException(&quot;Maze is required&quot;);</span>
+        }
+<span class="fc bfc" id="L168" title="All 2 branches covered.">        if (levelProfile == null) {</span>
+<span class="fc" id="L169">            throw new IllegalStateException(&quot;LevelProfile is required&quot;);</span>
+        }
+<span class="fc bfc" id="L171" title="All 2 branches covered.">        if (entityFactory == null) {</span>
+<span class="fc" id="L172">            throw new IllegalStateException(&quot;EntityFactory is required&quot;);</span>
+        }
+<span class="pc bpc" id="L174" title="1 of 4 branches missed.">        if (initialLives &lt;= 0 || maxLives &lt; initialLives) {</span>
+<span class="fc" id="L175">            throw new IllegalStateException(&quot;Invalid initial/max lives configuration&quot;);</span>
+        }
+<span class="pc bpc" id="L177" title="3 of 6 branches missed.">        if (gemSpawnProbability &lt; 0.0 || gemSpawnProbability &gt; 1.0 || maxGemsOnBoard &lt; 0) {</span>
+<span class="nc" id="L178">            throw new IllegalStateException(&quot;Invalid gem spawn configuration&quot;);</span>
+        }
+
+<span class="pc bpc" id="L181" title="1 of 2 branches missed.">        long actualSeed = seed != null ? seed : System.currentTimeMillis();</span>
+<span class="fc" id="L182">        RandomSource rng = new SeededRandomSource(actualSeed);</span>
+<span class="fc" id="L183">        Hero hero = new Hero(maze.getEntrance(), initialLives, maxLives);</span>
+<span class="fc" id="L184">        List&lt;Enemy&gt; enemies = spawnEnemies(rng);</span>
+
+<span class="fc" id="L186">        GameState state = new GameState(</span>
+<span class="fc" id="L187">            UUID.randomUUID().toString(),</span>
+            playerName,
+            maze,
+            hero,
+            enemies,
+            new ArrayList&lt;&gt;(),
+            GameStatus.IN_PROGRESS,
+            0,
+<span class="fc" id="L195">            levelProfile.getId(),</span>
+            actualSeed,
+<span class="fc" id="L197">            System.currentTimeMillis(),</span>
+            rng,
+            gemSpawnProbability,
+            maxGemsOnBoard);
+
+<span class="fc" id="L202">        state.setRules(ruleSet);</span>
+<span class="fc bfc" id="L203" title="All 2 branches covered.">        if (ruleSet.isDepths()) {</span>
+<span class="fc" id="L204">            state.setNextCaveInTurn(ruleSet.cfg().caveInFirstTurn());</span>
+<span class="pc bpc" id="L205" title="1 of 2 branches missed.">            if (hazardPlacer != null) {</span>
+<span class="fc" id="L206">                hazardPlacer.place(state, ruleSet.cfg());</span>
+            }
+        }
+<span class="fc" id="L209">        return state;</span>
+    }
+
+    private List&lt;Enemy&gt; spawnEnemies(RandomSource rng) {
+<span class="fc" id="L213">        List&lt;Position&gt; farFloors = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L214">        List&lt;Position&gt; nearFloors = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L215">        Position entrance = maze.getEntrance();</span>
+
+<span class="fc bfc" id="L217" title="All 2 branches covered.">        for (Position pos : maze.getFloorPositions()) {</span>
+<span class="fc bfc" id="L218" title="All 2 branches covered.">            if (pos.manhattanDistance(entrance) &gt;= MIN_ENEMY_ENTRANCE_DISTANCE) {</span>
+<span class="fc" id="L219">                farFloors.add(pos);</span>
+            } else {
+<span class="fc" id="L221">                nearFloors.add(pos);</span>
+            }
+<span class="fc" id="L223">        }</span>
+
+<span class="fc" id="L225">        List&lt;Enemy&gt; enemies = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L226">        int count = levelProfile.getEnemyCount();</span>
+<span class="fc bfc" id="L227" title="All 2 branches covered.">        for (int i = 0; i &lt; count; i++) {</span>
+<span class="pc bpc" id="L228" title="1 of 2 branches missed.">            List&lt;Position&gt; pool = !farFloors.isEmpty() ? farFloors : nearFloors;</span>
+<span class="pc bpc" id="L229" title="1 of 2 branches missed.">            if (pool.isEmpty()) {</span>
+<span class="nc" id="L230">                break;</span>
+            }
+<span class="fc" id="L232">            Position spawnPos = pool.remove(rng.nextInt(pool.size()));</span>
+<span class="fc" id="L233">            enemies.add(entityFactory.createEnemy(</span>
+                &quot;guardian-&quot; + (i + 1),
+                spawnPos,
+<span class="fc" id="L236">                levelProfile.createStrategy()));</span>
+        }
+<span class="fc" id="L238">        return enemies;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

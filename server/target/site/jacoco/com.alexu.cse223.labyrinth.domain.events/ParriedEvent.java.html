@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ParriedEvent.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.events</a> &gt; <span class="el_source">ParriedEvent.java</span></div><h1>ParriedEvent.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.events;
+
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** v2: a braced hero parried an enemy and knocked it back. */
+public class ParriedEvent extends GameEvent {
+    private final String enemyId;
+    private final Position from;
+    private final Position to;
+    private final int turns;
+
+    /**
+     * Creates the event.
+     *
+     * @param gameId session this event belongs to
+     * @param enemyId parried enemy
+     * @param from enemy cell before knockback
+     * @param to enemy cell after knockback
+     * @param turns stagger turns applied
+     */
+    public ParriedEvent(String gameId, String enemyId, Position from, Position to, int turns) {
+<span class="fc" id="L24">        super(gameId, &quot;Parried&quot;);</span>
+<span class="fc" id="L25">        this.enemyId = enemyId;</span>
+<span class="fc" id="L26">        this.from = from;</span>
+<span class="fc" id="L27">        this.to = to;</span>
+<span class="fc" id="L28">        this.turns = turns;</span>
+<span class="fc" id="L29">    }</span>
+
+    /** @return parried enemy */
+<span class="fc" id="L32">    public String getEnemyId() { return enemyId; }</span>
+
+    /** @return enemy cell before knockback */
+<span class="fc" id="L35">    public Position getFrom() { return from; }</span>
+
+    /** @return enemy cell after knockback */
+<span class="fc" id="L38">    public Position getTo() { return to; }</span>
+
+    /** @return stagger turns applied */
+<span class="fc" id="L41">    public int getTurns() { return turns; }</span>
+
+    /** {@inheritDoc} */
+    @Override
+    public Map&lt;String, Object&gt; payload() {
+<span class="fc" id="L46">        Map&lt;String, Object&gt; m = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L47">        m.put(&quot;enemyId&quot;, enemyId);</span>
+<span class="fc" id="L48">        m.put(&quot;from&quot;, pos(from));</span>
+<span class="fc" id="L49">        m.put(&quot;to&quot;, pos(to));</span>
+<span class="fc" id="L50">        m.put(&quot;turns&quot;, turns);</span>
+<span class="fc" id="L51">        return m;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

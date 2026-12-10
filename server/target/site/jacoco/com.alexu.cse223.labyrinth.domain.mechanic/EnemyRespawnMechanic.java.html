@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EnemyRespawnMechanic.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.mechanic</a> &gt; <span class="el_source">EnemyRespawnMechanic.java</span></div><h1>EnemyRespawnMechanic.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.mechanic;
+
+import com.alexu.cse223.labyrinth.domain.events.EnemyRespawnedEvent;
+import com.alexu.cse223.labyrinth.domain.model.Enemy;
+import com.alexu.cse223.labyrinth.domain.model.GameState;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import com.alexu.cse223.labyrinth.domain.model.RespawnEntry;
+import com.alexu.cse223.labyrinth.domain.rules.TurnContext;
+import com.alexu.cse223.labyrinth.domain.rules.TurnMechanic;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * DEPTHS mechanic: ticks down slain enemies in the respawn queue and returns them to their spawn
+ * coordinate once the delay expires and the spawn cell is free.
+ */
+<span class="fc" id="L17">public class EnemyRespawnMechanic implements TurnMechanic {</span>
+
+    /** @return {@code &quot;ENEMY_RESPAWN&quot;} */
+    @Override
+    public String id() {
+<span class="nc" id="L22">        return &quot;ENEMY_RESPAWN&quot;;</span>
+    }
+
+    /**
+     * Ticks each pending respawn and returns ready enemies whose spawn cells are open and unoccupied.
+     *
+     * @param s current game state
+     * @param c turn context
+     */
+    @Override
+    public void onTurnEnd(GameState s, TurnContext c) {
+<span class="fc bfc" id="L33" title="All 2 branches covered.">        if (s.isFinished()) {</span>
+<span class="fc" id="L34">            return;</span>
+        }
+<span class="fc" id="L36">        List&lt;RespawnEntry&gt; ready = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        for (RespawnEntry entry : s.getRespawns()) {</span>
+<span class="fc" id="L38">            entry.tick();</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">            if (entry.getTurnsLeft() &lt;= 0) {</span>
+<span class="fc" id="L40">                ready.add(entry);</span>
+            }
+<span class="fc" id="L42">        }</span>
+
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        for (RespawnEntry entry : ready) {</span>
+<span class="fc" id="L45">            Enemy enemy = entry.getEnemy();</span>
+<span class="fc" id="L46">            Position spawn = enemy.getSpawnPosition();</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">            if (canRespawnAt(s, spawn)) {</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">                while (enemy.consumeStagger()) {</span>
+                    // Freshly respawned enemies start without leftover stagger.
+                }
+<span class="fc" id="L51">                enemy.moveTo(spawn);</span>
+<span class="fc" id="L52">                s.getEnemies().add(enemy);</span>
+<span class="fc" id="L53">                s.getRespawns().remove(entry);</span>
+<span class="fc" id="L54">                c.emit(new EnemyRespawnedEvent(s.getGameId(), enemy.getId(), spawn));</span>
+            }
+<span class="fc" id="L56">        }</span>
+<span class="fc" id="L57">    }</span>
+
+    private static boolean canRespawnAt(GameState s, Position spawn) {
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">        return s.getMaze().getCell(spawn).isWalkableByEnemy()</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">            &amp;&amp; !s.getHero().getPosition().equals(spawn)</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">            &amp;&amp; s.enemyAt(spawn).isEmpty();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AnkhSpawnMechanic.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.mechanic</a> &gt; <span class="el_source">AnkhSpawnMechanic.java</span></div><h1>AnkhSpawnMechanic.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.mechanic;
+
+import com.alexu.cse223.labyrinth.domain.events.PickupSpawnedEvent;
+import com.alexu.cse223.labyrinth.domain.model.Enemy;
+import com.alexu.cse223.labyrinth.domain.model.GameState;
+import com.alexu.cse223.labyrinth.domain.model.Gem;
+import com.alexu.cse223.labyrinth.domain.model.Hazard;
+import com.alexu.cse223.labyrinth.domain.model.Pickup;
+import com.alexu.cse223.labyrinth.domain.model.PickupKind;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import com.alexu.cse223.labyrinth.domain.rules.DepthsConfig;
+import com.alexu.cse223.labyrinth.domain.rules.TurnContext;
+import com.alexu.cse223.labyrinth.domain.rules.TurnMechanic;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * DEPTHS mechanic: occasionally spawns an {@link PickupKind#ANKH} pickup on a free floor cell.
+ */
+public class AnkhSpawnMechanic implements TurnMechanic {
+
+    private final DepthsConfig cfg;
+
+    /**
+     * Creates an Ankh spawn mechanic.
+     *
+     * @param cfg balance config supplying spawn probability
+     */
+<span class="fc" id="L31">    public AnkhSpawnMechanic(DepthsConfig cfg) {</span>
+<span class="fc" id="L32">        this.cfg = cfg;</span>
+<span class="fc" id="L33">    }</span>
+
+    /** @return {@code &quot;ANKH_SPAWN&quot;} */
+    @Override
+    public String id() {
+<span class="nc" id="L38">        return &quot;ANKH_SPAWN&quot;;</span>
+    }
+
+    /**
+     * Attempts to spawn one Ankh pickup on an unoccupied floor cell if none is currently on the board.
+     *
+     * @param s current game state
+     * @param c turn context
+     */
+    @Override
+    public void onTurnEnd(GameState s, TurnContext c) {
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (s.isFinished()) {</span>
+<span class="fc" id="L50">            return;</span>
+        }
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        boolean ankhOnBoard = s.getPickups().stream().anyMatch(p -&gt; p.kind() == PickupKind.ANKH);</span>
+<span class="fc bfc" id="L53" title="All 4 branches covered.">        if (ankhOnBoard || c.rng().nextDouble() &gt;= cfg.ankhP()) {</span>
+<span class="fc" id="L54">            return;</span>
+        }
+
+<span class="fc" id="L57">        Set&lt;Position&gt; occupied = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L58">        occupied.add(s.getHero().getPosition());</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        for (Enemy enemy : s.getEnemies()) {</span>
+<span class="fc" id="L60">            occupied.add(enemy.getPosition());</span>
+<span class="fc" id="L61">        }</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        for (Gem gem : s.getActiveGems()) {</span>
+<span class="nc bnc" id="L63" title="All 2 branches missed.">            if (!gem.isCollected()) {</span>
+<span class="nc" id="L64">                occupied.add(gem.getPosition());</span>
+            }
+<span class="nc" id="L66">        }</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        for (Pickup pickup : s.getPickups()) {</span>
+<span class="fc" id="L68">            occupied.add(pickup.position());</span>
+<span class="fc" id="L69">        }</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        for (Hazard hazard : s.getHazards()) {</span>
+<span class="fc" id="L71">            occupied.add(hazard.getPosition());</span>
+<span class="fc" id="L72">        }</span>
+
+<span class="fc" id="L74">        List&lt;Position&gt; candidates = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        for (Position floor : s.getMaze().getFloorPositions()) {</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">            if (!occupied.contains(floor)) {</span>
+<span class="fc" id="L77">                candidates.add(floor);</span>
+            }
+<span class="fc" id="L79">        }</span>
+
+<span class="pc bpc" id="L81" title="1 of 2 branches missed.">        if (!candidates.isEmpty()) {</span>
+<span class="fc" id="L82">            Position pos = candidates.get(c.rng().nextInt(candidates.size()));</span>
+<span class="fc" id="L83">            s.getPickups().add(new Pickup(PickupKind.ANKH, pos));</span>
+<span class="fc" id="L84">            c.emit(new PickupSpawnedEvent(s.getGameId(), PickupKind.ANKH.name(), pos));</span>
+        }
+<span class="fc" id="L86">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

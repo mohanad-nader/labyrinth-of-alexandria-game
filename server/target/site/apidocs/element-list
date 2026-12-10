@@ -1,0 +1,15 @@
+com.alexu.cse223.labyrinth
+com.alexu.cse223.labyrinth.api
+com.alexu.cse223.labyrinth.api.dto
+com.alexu.cse223.labyrinth.config
+com.alexu.cse223.labyrinth.domain.action
+com.alexu.cse223.labyrinth.domain.adapter
+com.alexu.cse223.labyrinth.domain.creation
+com.alexu.cse223.labyrinth.domain.engine
+com.alexu.cse223.labyrinth.domain.events
+com.alexu.cse223.labyrinth.domain.mechanic
+com.alexu.cse223.labyrinth.domain.model
+com.alexu.cse223.labyrinth.domain.rules
+com.alexu.cse223.labyrinth.domain.strategy
+com.alexu.cse223.labyrinth.facade
+com.alexu.cse223.labyrinth.repository
