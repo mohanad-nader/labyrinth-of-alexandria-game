@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ArtifactChargedEvent.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.events</a> &gt; <span class="el_source">ArtifactChargedEvent.java</span></div><h1>ArtifactChargedEvent.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.events;
+
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** v2: a gem charged the rift gun. */
+public class ArtifactChargedEvent extends GameEvent {
+    private final int charges;
+    private final int max;
+    private final Position gemPos;
+
+    /**
+     * Creates the event.
+     *
+     * @param gameId session this event belongs to
+     * @param charges rift charges now held
+     * @param max rift charge capacity
+     * @param gemPos gem tile the spark flies from
+     */
+    public ArtifactChargedEvent(String gameId, int charges, int max, Position gemPos) {
+<span class="fc" id="L22">        super(gameId, &quot;ArtifactCharged&quot;);</span>
+<span class="fc" id="L23">        this.charges = charges;</span>
+<span class="fc" id="L24">        this.max = max;</span>
+<span class="fc" id="L25">        this.gemPos = gemPos;</span>
+<span class="fc" id="L26">    }</span>
+
+    /** @return rift charges now held */
+<span class="fc" id="L29">    public int getCharges() { return charges; }</span>
+
+    /** @return rift charge capacity */
+<span class="nc" id="L32">    public int getMax() { return max; }</span>
+
+    /** @return gem tile the spark flies from */
+<span class="nc" id="L35">    public Position getGemPos() { return gemPos; }</span>
+
+    /** {@inheritDoc} */
+    @Override
+    public Map&lt;String, Object&gt; payload() {
+<span class="fc" id="L40">        Map&lt;String, Object&gt; m = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L41">        m.put(&quot;charges&quot;, charges);</span>
+<span class="fc" id="L42">        m.put(&quot;max&quot;, max);</span>
+<span class="fc" id="L43">        m.put(&quot;gemPos&quot;, pos(gemPos));</span>
+<span class="fc" id="L44">        return m;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

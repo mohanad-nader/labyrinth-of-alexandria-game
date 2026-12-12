@@ -1,0 +1,258 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam roundcorner 6
+skinparam ArrowColor #555555
+skinparam ClassBackgroundColor #FDFDF5
+skinparam ClassBorderColor #6b5b3e
+skinparam ClassBackgroundColor<<record>> #EEF6FF
+skinparam ClassBackgroundColor<<external>> #EDEDED
+skinparam ClassBorderColor<<external>> #888888
+skinparam PackageBorderColor #9a8a66
+skinparam stereotypeCBackgroundColor #E9E2CF
+hide empty members
+set namespaceSeparator none
+title domain.model : the game's data (Member A)
+
+left to right direction
+package "domain.model" {
+  class Cell {
+    -type : CellType
+    -position : Position
+    -pairedLoophole : Cell
+    +Cell(CellType type, Position position)
+    +setType(CellType next) : void
+    +setPairedLoophole(Cell pair) : void
+    +isWalkableByHero(), isWalkableByEnemy(), getType()
+    +getPosition(), getPairedLoophole()
+  }
+  enum CellType {
+    WALL
+    FLOOR
+    ENTRANCE
+    EXIT
+    WELL
+    LOOPHOLE
+    CRACKED_WALL
+    RUBBLE
+  }
+  class Compass {
+    -{static} CARDINALS : String[]
+    +{static} computeNearestExitBearing(Maze maze, Position heroPosition) : double
+    +{static} bearingToCardinal(double bearing) : String
+  }
+  enum Direction {
+    UP
+    DOWN
+    LEFT
+    RIGHT
+    -dx : int
+    -dy : int
+    +Direction(int dx, int dy)
+    +getDx() : int
+    +getDy() : int
+  }
+  class Enemy {
+    -id : String
+    -position : Position
+    -spawnPosition : Position
+    -staggered : int
+    -strategy : EnemyMovementStrategy
+    +Enemy(String id, Position position, EnemyMovementStrategy strategy)
+    +move(Maze maze, Position heroPosition, List<Position> otherEnemyPositions, RandomSource randomSource) : Position
+    +setStrategy(EnemyMovementStrategy strategy) : void
+    +moveTo(Position p) : void
+    +stagger(int turns) : void
+    +consumeStagger() : boolean
+    +getSpawnPosition(), getStaggered(), getId()
+    +getPosition(), getStrategy()
+  }
+  class GameState {
+    -gameId : String
+    -playerName : String
+    -maze : Maze
+    -hero : Hero
+    -enemies : List<Enemy>
+    -activeGems : List<Gem>
+    -status : GameStatus
+    -turnNumber : int
+    -levelId : String
+    -seed : long
+    -startTimeMs : long
+    -randomSource : RandomSource
+    -gemSpawnProbability : double
+    -maxGemsOnBoard : int
+    -lastTurnEvents : List<GameEvent>
+    -finalScore : Score
+    -rules : RuleSet
+    -hazards : List<Hazard>
+    -pickups : List<Pickup>
+    -respawns : List<RespawnEntry>
+    -nextCaveInTurn : int
+    +GameState(String gameId, String playerName, Maze maze, Hero hero, List<Enemy> enemies, List<Gem> activeGems, GameStatus status, int turnNumber, String levelId, long seed, long startTimeMs, RandomSource randomSource, double gemSpawnProbability, int maxGemsOnBoard)
+    +addEvent(GameEvent event) : void
+    +clearEvents() : void
+    +setStatus(GameStatus status) : void
+    +incrementTurn() : void
+    +setFinalScore(Score finalScore) : void
+    +enemyAt(Position p) : Optional<Enemy>
+    +enemiesAt(Position p) : List<Enemy>
+    +slay(Enemy e, int respawnDelay) : void
+    +freeNeighbourFor(Enemy e) : Optional<Position>
+    +setRules(RuleSet rules) : void
+    +setNextCaveInTurn(int turn) : void
+    +isFinished(), getGameId(), getPlayerName()
+    +getMaze(), getHero(), getEnemies()
+    +getActiveGems(), getStatus(), getTurnNumber()
+    +getLevelId(), getSeed(), getStartTimeMs()
+    +getRandomSource(), getGemSpawnProbability(), getMaxGemsOnBoard()
+    +getLastTurnEvents(), getFinalScore(), getRules()
+    +getHazards(), getPickups(), getRespawns()
+    +getNextCaveInTurn()
+  }
+  enum GameStatus {
+    IN_PROGRESS
+    WON
+    LOST
+  }
+  class Gem {
+    -position : Position
+    -collected : boolean
+    +Gem(Position position)
+    +collect() : void
+    +isCollected() : boolean
+    +getPosition() : Position
+  }
+  class Hazard {
+    -position : Position
+    -turnsLeft : int
+    +Hazard(Position position, int turnsLeft)
+    +tick() : void
+    +getPosition() : Position
+    +getTurnsLeft() : int
+  }
+  class Hero {
+    -position : Position
+    -lives : int
+    -gemsCollected : int
+    -maxLives : int
+    -facing : Direction
+    -soul : int
+    -pickaxeCharges : int
+    -riftCharges : int
+    -dashCooldown : int
+    -parryCooldown : int
+    -braced : boolean
+    -effects : Map<String, Integer>
+    +Hero(Position startPosition, int initialLives, int maxLives)
+    +moveTo(Position pos) : void
+    +loseLife() : void
+    +gainLife() : void
+    +collectGem() : void
+    +addSoul(int n, int max) : void
+    +spendSoul(int n) : void
+    +useCharge() : void
+    +addRift(int n, int max) : void
+    +useRift() : void
+    +hasEffect(String id) : boolean
+    +addEffect(String id, int turns) : void
+    +lampRadius(DepthsConfig cfg) : int
+    +tickEffectsAndCooldowns() : List<String>
+    +setFacing(Direction facing) : void
+    +setPickaxeCharges(int n) : void
+    +setDashCooldown(int n) : void
+    +setParryCooldown(int n) : void
+    +setBraced(boolean braced) : void
+    +isAlive(), getPosition(), getLives()
+    +getGemsCollected(), getMaxLives(), getFacing()
+    +getSoul(), getPickaxeCharges(), getRiftCharges()
+    +getDashCooldown(), getParryCooldown(), isBraced()
+    +getEffects()
+  }
+  class Maze {
+    +{static} MIN_DIMENSION : int
+    +{static} MAX_DIMENSION : int
+    -id : String
+    -name : String
+    -sourceFormat : String
+    -width : int
+    -height : int
+    -grid : Cell[][]
+    -entrance : Position
+    -exits : List<Position>
+    -loopholePairs : List<Position[]>
+    +Maze(String id, String name, String sourceFormat, int width, int height, Cell[][] grid, Position entrance, List<Position> exits, List<Position[]> loopholePairs)
+    +getCell(Position pos) : Cell
+    +isInBounds(Position pos) : boolean
+    +getWalkableNeighboursForEnemy(Position pos) : List<Position>
+    +getWalkableNeighboursForHero(Position pos) : List<Position>
+    +findShortestPathForEnemy(Position from, Position to) : List<Position>
+    +findShortestPathForHero(Position from, Position to) : List<Position>
+    +validate() : void
+    +setCellType(Position pos, CellType type) : void
+    +deepCopy() : Maze
+    +getFloorPositions(), getId(), getName()
+    +getSourceFormat(), getWidth(), getHeight()
+    +getEntrance(), getExits(), getLoopholePairs()
+  }
+  class Pickup <<record>> {
+    +kind : PickupKind
+    +position : Position
+    +getKind() : PickupKind
+    +getPosition() : Position
+  }
+  enum PickupKind {
+    PICKAXE
+    ANKH
+  }
+  class Position {
+    -x : int
+    -y : int
+    +Position(int x, int y)
+    +move(Direction direction) : Position
+    +manhattanDistance(Position other) : int
+    +bearingTo(Position target) : double
+    +toMap() : Map<String, Object>
+    +getX() : int
+    +getY() : int
+  }
+  class RespawnEntry {
+    -enemy : Enemy
+    -turnsLeft : int
+    +RespawnEntry(Enemy enemy, int turnsLeft)
+    +tick() : void
+    +enemy() : Enemy
+    +turnsLeft() : int
+    +getEnemy() : Enemy
+    +getTurnsLeft() : int
+  }
+  class Score {
+    -gemsCollected : int
+    -turnsTaken : int
+    -livesRemaining : int
+    -elapsedTimeMs : long
+    +Score(int gemsCollected, int turnsTaken, int livesRemaining, long elapsedTimeMs)
+    +getGemsCollected(), getTurnsTaken(), getLivesRemaining()
+    +getElapsedTimeMs()
+  }
+}
+class GameEvent <<domain.events>> #F0F0F0
+interface RandomSource <<domain.engine>> #F0F0F0
+class RuleSet <<domain.rules>> #F0F0F0
+Cell --> Cell : pairedLoophole
+GameState --> Maze : maze
+GameState --> Hero : hero
+GameState --> "0..*" Enemy : enemies
+GameState --> "0..*" Gem : activeGems
+GameState --> RandomSource : randomSource
+GameState --> "0..*" GameEvent : lastTurnEvents
+GameState --> RuleSet : rules
+GameState --> "0..*" Hazard : hazards
+GameState --> "0..*" Pickup : pickups
+GameState --> "0..*" RespawnEntry : respawns
+Maze --> Cell : grid
+RespawnEntry --> Enemy : enemy
+Compass ..> Maze
+Enemy ..> RandomSource
+Enemy ..> Maze
+@enduml

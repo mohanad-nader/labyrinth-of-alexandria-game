@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MazeBuilder.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.creation</a> &gt; <span class="el_source">MazeBuilder.java</span></div><h1>MazeBuilder.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.creation;
+
+import com.alexu.cse223.labyrinth.domain.model.Cell;
+import com.alexu.cse223.labyrinth.domain.model.CellType;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * GoF Builder: constructs and validates a {@link Maze} from dimensions, terrain cells,
+ * entrance/exit coordinates, and symmetric loophole pairs.
+ */
+<span class="fc" id="L14">public class MazeBuilder {</span>
+
+    private String id;
+    private String name;
+<span class="fc" id="L18">    private String sourceFormat = &quot;JSON&quot;;</span>
+    private int width;
+    private int height;
+    private Cell[][] grid;
+    private Position entrance;
+<span class="fc" id="L23">    private final List&lt;Position&gt; exits = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L24">    private final List&lt;Position[]&gt; loopholePairs = new ArrayList&lt;&gt;();</span>
+
+    /**
+     * Sets the unique maze identifier.
+     *
+     * @param id maze ID
+     * @return this builder
+     */
+    public MazeBuilder id(String id) {
+<span class="fc" id="L33">        this.id = id;</span>
+<span class="fc" id="L34">        return this;</span>
+    }
+
+    /**
+     * Sets the human-readable maze name.
+     *
+     * @param name display title
+     * @return this builder
+     */
+    public MazeBuilder name(String name) {
+<span class="fc" id="L44">        this.name = name;</span>
+<span class="fc" id="L45">        return this;</span>
+    }
+
+    /**
+     * Sets the origin format label (e.g. {@code &quot;JSON&quot;} or {@code &quot;LEGACY_TXT&quot;}).
+     *
+     * @param sourceFormat format label
+     * @return this builder
+     */
+    public MazeBuilder sourceFormat(String sourceFormat) {
+<span class="fc" id="L55">        this.sourceFormat = sourceFormat;</span>
+<span class="fc" id="L56">        return this;</span>
+    }
+
+    /**
+     * Allocates an empty {@code height x width} grid filled with {@link CellType#FLOOR}.
+     *
+     * @param width  column count
+     * @param height row count
+     * @return this builder
+     * @throws IllegalArgumentException if dimensions are non-positive
+     */
+    public MazeBuilder dimensions(int width, int height) {
+<span class="pc bpc" id="L68" title="1 of 4 branches missed.">        if (width &lt;= 0 || height &lt;= 0) {</span>
+<span class="fc" id="L69">            throw new IllegalArgumentException(&quot;Dimensions must be positive: &quot; + width + &quot;x&quot; + height);</span>
+        }
+<span class="fc" id="L71">        this.width = width;</span>
+<span class="fc" id="L72">        this.height = height;</span>
+<span class="fc" id="L73">        this.grid = new Cell[height][width];</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">        for (int y = 0; y &lt; height; y++) {</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">            for (int x = 0; x &lt; width; x++) {</span>
+<span class="fc" id="L76">                this.grid[y][x] = new Cell(CellType.FLOOR, new Position(x, y));</span>
+            }
+        }
+<span class="fc" id="L79">        return this;</span>
+    }
+
+    /**
+     * Sets one cell's terrain type on an allocated grid.
+     *
+     * @param x    column index
+     * @param y    row index
+     * @param type terrain type
+     * @return this builder
+     * @throws IllegalStateException    if dimensions/grid were not initialized yet
+     * @throws IllegalArgumentException if coordinates are out of bounds or {@code type} is null
+     */
+    public MazeBuilder cell(int x, int y, CellType type) {
+<span class="fc bfc" id="L93" title="All 2 branches covered.">        if (grid == null) {</span>
+<span class="fc" id="L94">            throw new IllegalStateException(&quot;Call dimensions() or grid() before setting cells&quot;);</span>
+        }
+<span class="pc bpc" id="L96" title="4 of 8 branches missed.">        if (x &lt; 0 || x &gt;= width || y &lt; 0 || y &gt;= height) {</span>
+<span class="nc" id="L97">            throw new IllegalArgumentException(&quot;Cell coordinate out of bounds: (&quot; + x + &quot;,&quot; + y + &quot;)&quot;);</span>
+        }
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">        if (type == null) {</span>
+<span class="nc" id="L100">            throw new IllegalArgumentException(&quot;CellType must not be null&quot;);</span>
+        }
+<span class="fc" id="L102">        Position pos = new Position(x, y);</span>
+<span class="fc" id="L103">        grid[y][x] = new Cell(type, pos);</span>
+<span class="fc" id="L104">        return this;</span>
+    }
+
+    /**
+     * Populates the grid from a 2D array of {@link CellType}s indexed {@code [y][x]}.
+     *
+     * @param types non-empty rectangular terrain matrix
+     * @return this builder
+     * @throws IllegalArgumentException if {@code types} is null, empty, or ragged
+     */
+    public MazeBuilder grid(CellType[][] types) {
+<span class="pc bpc" id="L115" title="4 of 8 branches missed.">        if (types == null || types.length == 0 || types[0] == null || types[0].length == 0) {</span>
+<span class="nc" id="L116">            throw new IllegalArgumentException(&quot;Terrain grid must be non-empty&quot;);</span>
+        }
+<span class="fc" id="L118">        this.height = types.length;</span>
+<span class="fc" id="L119">        this.width = types[0].length;</span>
+<span class="fc" id="L120">        this.grid = new Cell[height][width];</span>
+<span class="fc bfc" id="L121" title="All 2 branches covered.">        for (int y = 0; y &lt; height; y++) {</span>
+<span class="pc bpc" id="L122" title="2 of 4 branches missed.">            if (types[y] == null || types[y].length != width) {</span>
+<span class="nc" id="L123">                throw new IllegalArgumentException(&quot;Row &quot; + y + &quot; length does not match width &quot; + width);</span>
+            }
+<span class="fc bfc" id="L125" title="All 2 branches covered.">            for (int x = 0; x &lt; width; x++) {</span>
+<span class="fc" id="L126">                this.grid[y][x] = new Cell(types[y][x], new Position(x, y));</span>
+            }
+        }
+<span class="fc" id="L129">        return this;</span>
+    }
+
+    /**
+     * Sets an explicit entrance coordinate (discovered automatically from the grid if omitted).
+     *
+     * @param entrance entrance coordinate
+     * @return this builder
+     */
+    public MazeBuilder entrance(Position entrance) {
+<span class="nc" id="L139">        this.entrance = entrance;</span>
+<span class="nc" id="L140">        return this;</span>
+    }
+
+    /**
+     * Registers an explicit exit coordinate (discovered automatically from the grid if omitted).
+     *
+     * @param exit exit coordinate
+     * @return this builder
+     */
+    public MazeBuilder addExit(Position exit) {
+<span class="nc bnc" id="L150" title="All 2 branches missed.">        if (exit != null) {</span>
+<span class="nc" id="L151">            this.exits.add(exit);</span>
+        }
+<span class="nc" id="L153">        return this;</span>
+    }
+
+    /**
+     * Registers a symmetric loophole pair to be linked during {@link #build()}.
+     *
+     * @param a first loophole coordinate
+     * @param b second loophole coordinate
+     * @return this builder
+     * @throws IllegalArgumentException if either coordinate is null
+     */
+    public MazeBuilder addLoopholePair(Position a, Position b) {
+<span class="pc bpc" id="L165" title="2 of 4 branches missed.">        if (a == null || b == null) {</span>
+<span class="nc" id="L166">            throw new IllegalArgumentException(&quot;Loophole coordinates must not be null&quot;);</span>
+        }
+<span class="fc" id="L168">        this.loopholePairs.add(new Position[] { a, b });</span>
+<span class="fc" id="L169">        return this;</span>
+    }
+
+    /**
+     * Assembles the {@link Maze}, links loophole pairs, auto-discovers entrance and exits when
+     * omitted, and enforces all structural invariants via {@link Maze#validate()}.
+     *
+     * @return validated {@link Maze}
+     * @throws IllegalStateException if the maze violates any structural rule
+     */
+    public Maze build() {
+<span class="pc bpc" id="L180" title="1 of 4 branches missed.">        if (id == null || id.isBlank()) {</span>
+<span class="fc" id="L181">            throw new IllegalStateException(&quot;Maze id is required&quot;);</span>
+        }
+<span class="pc bpc" id="L183" title="1 of 4 branches missed.">        if (name == null || name.isBlank()) {</span>
+<span class="fc" id="L184">            throw new IllegalStateException(&quot;Maze name is required&quot;);</span>
+        }
+<span class="fc bfc" id="L186" title="All 2 branches covered.">        if (grid == null) {</span>
+<span class="fc" id="L187">            throw new IllegalStateException(&quot;Maze grid is required&quot;);</span>
+        }
+
+<span class="fc" id="L190">        Position resolvedEntrance = entrance;</span>
+<span class="fc" id="L191">        List&lt;Position&gt; resolvedExits = new ArrayList&lt;&gt;(exits);</span>
+<span class="fc" id="L192">        boolean discoverExits = resolvedExits.isEmpty();</span>
+
+<span class="fc bfc" id="L194" title="All 2 branches covered.">        for (int y = 0; y &lt; height; y++) {</span>
+<span class="fc bfc" id="L195" title="All 2 branches covered.">            for (int x = 0; x &lt; width; x++) {</span>
+<span class="fc" id="L196">                Cell cell = grid[y][x];</span>
+<span class="pc bpc" id="L197" title="1 of 4 branches missed.">                if (cell.getType() == CellType.ENTRANCE &amp;&amp; resolvedEntrance == null) {</span>
+<span class="fc" id="L198">                    resolvedEntrance = cell.getPosition();</span>
+<span class="pc bpc" id="L199" title="1 of 4 branches missed.">                } else if (discoverExits &amp;&amp; cell.getType() == CellType.EXIT) {</span>
+<span class="fc" id="L200">                    resolvedExits.add(cell.getPosition());</span>
+                }
+            }
+        }
+
+<span class="fc bfc" id="L205" title="All 2 branches covered.">        for (Position[] pair : loopholePairs) {</span>
+<span class="fc" id="L206">            Position a = pair[0];</span>
+<span class="fc" id="L207">            Position b = pair[1];</span>
+<span class="pc bpc" id="L208" title="2 of 4 branches missed.">            if (!inBounds(a) || !inBounds(b)) {</span>
+<span class="nc" id="L209">                throw new IllegalStateException(&quot;Loophole pair out of bounds: &quot; + a + &quot; &lt;-&gt; &quot; + b);</span>
+            }
+<span class="fc" id="L211">            Cell cellA = grid[a.getY()][a.getX()];</span>
+<span class="fc" id="L212">            Cell cellB = grid[b.getY()][b.getX()];</span>
+            try {
+<span class="fc" id="L214">                cellA.setPairedLoophole(cellB);</span>
+<span class="fc" id="L215">                cellB.setPairedLoophole(cellA);</span>
+<span class="fc" id="L216">            } catch (IllegalArgumentException | IllegalStateException ex) {</span>
+<span class="fc" id="L217">                throw new IllegalStateException(&quot;Invalid loophole pair &quot; + a + &quot; &lt;-&gt; &quot; + b + &quot;: &quot; + ex.getMessage(), ex);</span>
+<span class="fc" id="L218">            }</span>
+<span class="fc" id="L219">        }</span>
+
+<span class="fc" id="L221">        Maze maze = new Maze(id, name, sourceFormat, width, height, grid, resolvedEntrance, resolvedExits, loopholePairs);</span>
+<span class="fc" id="L222">        maze.validate();</span>
+<span class="fc" id="L223">        return maze;</span>
+    }
+
+    private boolean inBounds(Position p) {
+<span class="pc bpc" id="L227" title="4 of 8 branches missed.">        return p.getX() &gt;= 0 &amp;&amp; p.getX() &lt; width &amp;&amp; p.getY() &gt;= 0 &amp;&amp; p.getY() &lt; height;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

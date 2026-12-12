@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameEvent.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.events</a> &gt; <span class="el_source">GameEvent.java</span></div><h1>GameEvent.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.events;
+
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Abstract base class for all immutable domain events emitted by {@code GameEngine}.
+ * Subclasses carry only data; they never reference any presentation type.
+ */
+public abstract class GameEvent {
+    private final String gameId;
+    private final String type;
+    private final long timestamp;
+
+    /**
+     * Initialises the common event header.
+     *
+     * @param gameId session the event belongs to
+     * @param type   canonical discriminator, used as the JSON {@code type} string
+     */
+<span class="fc" id="L24">    protected GameEvent(String gameId, String type) {</span>
+<span class="fc" id="L25">        this.gameId = gameId;</span>
+<span class="fc" id="L26">        this.type = type;</span>
+<span class="fc" id="L27">        this.timestamp = System.currentTimeMillis();</span>
+<span class="fc" id="L28">    }</span>
+
+    /** @return session ID this event belongs to */
+<span class="fc" id="L31">    public String getGameId() { return gameId; }</span>
+
+    /** @return canonical event discriminator name */
+<span class="fc" id="L34">    public String getType() { return type; }</span>
+
+    /** @return epoch milliseconds when the event was created */
+<span class="fc" id="L37">    public long getTimestamp() { return timestamp; }</span>
+
+    /**
+     * v2: self-describing JSON payload so adding an event never edits the DTO mapper's if-chain.
+     * Values are JSON-friendly: String, Number, Boolean, List or Map.
+     *
+     * @return payload entries; empty for the nine original events, which keep their existing mapping
+     */
+<span class="fc" id="L45">    public Map&lt;String, Object&gt; payload() { return Map.of(); }</span>
+
+    /**
+     * Converts a position to its JSON form {@code {x, y}}.
+     *
+     * @param p position to convert, non-null
+     * @return ordered map with keys {@code x} and {@code y}
+     */
+    protected static Map&lt;String, Object&gt; pos(Position p) {
+<span class="fc" id="L54">        Map&lt;String, Object&gt; m = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L55">        m.put(&quot;x&quot;, p.getX());</span>
+<span class="fc" id="L56">        m.put(&quot;y&quot;, p.getY());</span>
+<span class="fc" id="L57">        return m;</span>
+    }
+
+    /**
+     * Converts a list of positions to a list of {@code {x, y}} maps.
+     *
+     * @param ps positions to convert, non-null
+     * @return JSON-friendly list in the same order
+     */
+    protected static List&lt;Map&lt;String, Object&gt;&gt; positions(List&lt;Position&gt; ps) {
+<span class="fc" id="L67">        List&lt;Map&lt;String, Object&gt;&gt; out = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        for (Position p : ps) {</span>
+<span class="fc" id="L69">            out.add(pos(p));</span>
+<span class="fc" id="L70">        }</span>
+<span class="fc" id="L71">        return out;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

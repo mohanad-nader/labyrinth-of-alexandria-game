@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HudProjector.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.facade</a> &gt; <span class="el_source">HudProjector.java</span></div><h1>HudProjector.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.facade;
+
+import com.alexu.cse223.labyrinth.api.dto.EffectDto;
+import com.alexu.cse223.labyrinth.api.dto.HeroStatusDto;
+import com.alexu.cse223.labyrinth.api.dto.HudDto;
+import com.alexu.cse223.labyrinth.api.dto.PositionDto;
+import com.alexu.cse223.labyrinth.domain.events.GameEvent;
+import com.alexu.cse223.labyrinth.domain.events.GameEventListener;
+import com.alexu.cse223.labyrinth.domain.events.GameStartedEvent;
+import com.alexu.cse223.labyrinth.domain.events.GemCollectedEvent;
+import com.alexu.cse223.labyrinth.domain.events.HeroMovedEvent;
+import com.alexu.cse223.labyrinth.domain.events.LifeLostEvent;
+import com.alexu.cse223.labyrinth.domain.events.TeleportedEvent;
+import com.alexu.cse223.labyrinth.domain.events.TurnCompletedEvent;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.UnaryOperator;
+
+/**
+ * Concrete Observer. Maintains each session's HUD exclusively from domain events,
+ * never reading {@code GameState} or {@code GameEngine}.
+ *
+ * &lt;p&gt;v1 events are read through their getters. v2 events are read through
+ * {@link GameEvent#getType()} and {@link GameEvent#payload()}, the contract of
+ * Blueprint §14.4. Events that change nothing on the HUD are ignored
+ * (for example {@code ParryStance}, {@code Parried} and {@code CaveInStruck});
+ * their consequences arrive as {@code LifeLost}, {@code EffectApplied} or {@code HeroStatus}.
+ */
+<span class="fc" id="L33">public class HudProjector implements GameEventListener {</span>
+
+<span class="fc" id="L35">    private final Map&lt;String, HudState&gt; hudByGame = new ConcurrentHashMap&lt;&gt;();</span>
+
+    /**
+     * Applies one domain event to the HUD of its game. Events for unknown games are
+     * ignored, except {@code GameStarted}, which creates the projection.
+     *
+     * @param event published event, ignored if {@code null} or without a game ID
+     */
+    @Override
+    public void onEvent(GameEvent event) {
+<span class="pc bpc" id="L45" title="1 of 4 branches missed.">        if (event == null || event.getGameId() == null) {</span>
+<span class="fc" id="L46">            return;</span>
+        }
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        if (event instanceof GameStartedEvent started) {</span>
+<span class="fc" id="L49">            hudByGame.put(event.getGameId(), new HudState(</span>
+<span class="fc" id="L50">                started.getLives(),</span>
+<span class="fc" id="L51">                started.getHeroPosition(),</span>
+                0,
+<span class="fc" id="L53">                started.getCompassBearing(),</span>
+<span class="fc" id="L54">                started.getCompassDirection(),</span>
+                0,
+<span class="fc" id="L56">                started.getLevelId()));</span>
+<span class="fc" id="L57">            return;</span>
+        }
+<span class="fc" id="L59">        HudState hud = hudByGame.get(event.getGameId());</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (hud == null) {</span>
+<span class="fc" id="L61">            return;</span>
+        }
+<span class="fc" id="L63">        synchronized (hud) {</span>
+<span class="fc" id="L64">            apply(hud, event);</span>
+<span class="fc" id="L65">        }</span>
+<span class="fc" id="L66">    }</span>
+
+    /**
+     * Projects the current event-fed {@link HudState} into an API {@link HudDto}.
+     *
+     * @param gameId active or finished session ID
+     * @return projected {@link HudDto}
+     * @throws NoSuchElementException if no HUD projection exists for {@code gameId}
+     */
+    public HudDto getHud(String gameId) {
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        HudState hud = gameId == null ? null : hudByGame.get(gameId);</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        if (hud == null) {</span>
+<span class="fc" id="L78">            throw new NoSuchElementException(&quot;HUD not found for game: &quot; + gameId);</span>
+        }
+<span class="fc" id="L80">        synchronized (hud) {</span>
+<span class="fc" id="L81">            return new HudDto(</span>
+<span class="fc" id="L82">                hud.getLives(),</span>
+<span class="fc" id="L83">                new PositionDto(hud.getPosition().getX(), hud.getPosition().getY()),</span>
+<span class="fc" id="L84">                hud.getTurnNumber(),</span>
+<span class="fc" id="L85">                hud.getCompassBearing(),</span>
+<span class="fc" id="L86">                hud.getCompassDirection(),</span>
+<span class="fc" id="L87">                hud.getGemsCollected(),</span>
+<span class="fc" id="L88">                hud.getLevel(),</span>
+<span class="fc" id="L89">                hud.getStatus());</span>
+        }
+    }
+
+    /**
+     * Evicts stored HUD state when a session is deleted.
+     *
+     * @param gameId session ID to remove, ignored if {@code null}
+     */
+    public void removeGame(String gameId) {
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        if (gameId != null) {</span>
+<span class="fc" id="L100">            hudByGame.remove(gameId);</span>
+        }
+<span class="fc" id="L102">    }</span>
+
+    private void apply(HudState hud, GameEvent event) {
+<span class="fc bfc" id="L105" title="All 2 branches covered.">        if (event instanceof HeroMovedEvent moved) {</span>
+<span class="fc" id="L106">            hud.setPosition(moved.getTo());</span>
+<span class="fc" id="L107">            hud.setCompassBearing(moved.getCompassBearing());</span>
+<span class="fc" id="L108">            hud.setCompassDirection(moved.getCompassDirection());</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">        } else if (event instanceof TeleportedEvent teleported) {</span>
+<span class="fc" id="L110">            hud.setPosition(teleported.getTo());</span>
+<span class="fc" id="L111">            hud.setCompassBearing(teleported.getCompassBearing());</span>
+<span class="fc" id="L112">            hud.setCompassDirection(teleported.getCompassDirection());</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">        } else if (event instanceof LifeLostEvent lifeLost) {</span>
+<span class="fc" id="L114">            hud.setLives(lifeLost.getCurrentLives());</span>
+<span class="fc" id="L115">            hud.setPosition(lifeLost.getRespawnPosition());</span>
+<span class="fc" id="L116">            hud.setCompassBearing(lifeLost.getCompassBearing());</span>
+<span class="fc" id="L117">            hud.setCompassDirection(lifeLost.getCompassDirection());</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        } else if (event instanceof GemCollectedEvent gem) {</span>
+<span class="fc" id="L119">            hud.setLives(gem.getCurrentLives());</span>
+<span class="fc" id="L120">            hud.setGemsCollected(gem.getTotalGems());</span>
+<span class="fc bfc" id="L121" title="All 2 branches covered.">        } else if (event instanceof TurnCompletedEvent completed) {</span>
+<span class="fc" id="L122">            hud.setTurnNumber(completed.getTurnNumber());</span>
+<span class="fc" id="L123">            hud.setCompassBearing(completed.getCompassBearing());</span>
+<span class="fc" id="L124">            hud.setCompassDirection(completed.getCompassDirection());</span>
+        } else {
+<span class="fc" id="L126">            applyDepths(hud, event);</span>
+        }
+<span class="fc" id="L128">    }</span>
+
+    private void applyDepths(HudState hud, GameEvent event) {
+<span class="fc" id="L131">        Map&lt;String, Object&gt; data = event.payload();</span>
+<span class="fc bfc" id="L132" title="All 10 branches covered.">        switch (event.getType()) {</span>
+<span class="fc" id="L133">            case &quot;HeroStatus&quot; -&gt; hud.setStatus(HeroStatusDto.from(event));</span>
+            // A dash emits no HeroMoved event, so the position must be taken from here.
+<span class="fc" id="L135">            case &quot;Dashed&quot; -&gt; hud.setPosition(position(data.get(&quot;to&quot;)));</span>
+            // Lives are not part of HeroStatus, so a heal must be taken from here.
+            case &quot;Focused&quot; -&gt; {
+<span class="fc" id="L138">                hud.setLives(number(data.get(&quot;lives&quot;)));</span>
+<span class="fc" id="L139">                updateStatus(hud, s -&gt; s.withSoul(number(data.get(&quot;soul&quot;))));</span>
+<span class="fc" id="L140">            }</span>
+            // The updates below keep the status right if the game ends before HeroStatus.
+            case &quot;RiftFired&quot; -&gt;
+<span class="fc" id="L143">                updateStatus(hud, s -&gt; s.withRiftCharges(Math.max(0, s.riftCharges() - 1)));</span>
+            case &quot;ArtifactCharged&quot; -&gt;
+<span class="fc" id="L145">                updateStatus(hud, s -&gt; s.withRiftCharges(number(data.get(&quot;charges&quot;))));</span>
+            case &quot;WallBroken&quot; -&gt;
+<span class="fc" id="L147">                updateStatus(hud, s -&gt; s.withPickaxeCharges(number(data.get(&quot;chargesLeft&quot;))));</span>
+            case &quot;PickupCollected&quot; -&gt; {
+<span class="fc bfc" id="L149" title="All 2 branches covered.">                if (data.get(&quot;pickaxeCharges&quot;) instanceof Number charges) {</span>
+<span class="fc" id="L150">                    updateStatus(hud, s -&gt; s.withPickaxeCharges(charges.intValue()));</span>
+                }
+<span class="fc" id="L152">            }</span>
+<span class="fc" id="L153">            case &quot;EffectApplied&quot; -&gt; updateStatus(hud, s -&gt; s.withEffects(</span>
+<span class="fc" id="L154">                added(s.effects(), String.valueOf(data.get(&quot;id&quot;)), number(data.get(&quot;turns&quot;)))));</span>
+<span class="fc" id="L155">            case &quot;EffectExpired&quot; -&gt; updateStatus(hud, s -&gt; s.withEffects(</span>
+<span class="fc" id="L156">                without(s.effects(), String.valueOf(data.get(&quot;id&quot;)))));</span>
+            default -&gt; {
+                // No HUD field depends on this event.
+            }
+        }
+<span class="fc" id="L161">    }</span>
+
+    private static void updateStatus(HudState hud, UnaryOperator&lt;HeroStatusDto&gt; change) {
+<span class="fc bfc" id="L164" title="All 2 branches covered.">        if (hud.getStatus() != null) {</span>
+<span class="fc" id="L165">            hud.setStatus(change.apply(hud.getStatus()));</span>
+        }
+<span class="fc" id="L167">    }</span>
+
+    private static List&lt;EffectDto&gt; added(List&lt;EffectDto&gt; effects, String id, int turns) {
+<span class="fc" id="L170">        int longest = effects.stream()</span>
+<span class="fc" id="L171">            .filter(e -&gt; e.id().equals(id))</span>
+<span class="fc" id="L172">            .mapToInt(EffectDto::turnsLeft)</span>
+<span class="fc" id="L173">            .reduce(turns, Math::max);</span>
+<span class="fc" id="L174">        List&lt;EffectDto&gt; result = new ArrayList&lt;&gt;(without(effects, id));</span>
+<span class="fc" id="L175">        result.add(new EffectDto(id, longest));</span>
+<span class="fc" id="L176">        return result;</span>
+    }
+
+    private static List&lt;EffectDto&gt; without(List&lt;EffectDto&gt; effects, String id) {
+<span class="pc bpc" id="L180" title="1 of 2 branches missed.">        return effects.stream().filter(e -&gt; !e.id().equals(id)).toList();</span>
+    }
+
+    private static Position position(Object value) {
+<span class="fc" id="L184">        Map&lt;?, ?&gt; map = (Map&lt;?, ?&gt;) value;</span>
+<span class="fc" id="L185">        return new Position(number(map.get(&quot;x&quot;)), number(map.get(&quot;y&quot;)));</span>
+    }
+
+    private static int number(Object value) {
+<span class="fc" id="L189">        return ((Number) value).intValue();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

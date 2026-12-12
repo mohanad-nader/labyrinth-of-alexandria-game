@@ -1,0 +1,102 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam roundcorner 6
+skinparam ArrowColor #555555
+skinparam ClassBackgroundColor #FDFDF5
+skinparam ClassBorderColor #6b5b3e
+skinparam ClassBackgroundColor<<record>> #EEF6FF
+skinparam ClassBackgroundColor<<external>> #EDEDED
+skinparam ClassBorderColor<<external>> #888888
+skinparam PackageBorderColor #9a8a66
+skinparam stereotypeCBackgroundColor #E9E2CF
+hide empty members
+set namespaceSeparator none
+title Domain layer, overview (Member A: model, engine, events, rules, action)
+
+left to right direction
+skinparam nodesep 14
+skinparam ranksep 40
+package "domain.engine" {
+  class GameEngine
+  interface RandomSource
+  class SeededRandomSource
+}
+package "domain.model" {
+  class GameState
+  class Maze
+  class Cell
+  class Hero
+  class Enemy
+  class Gem
+  class Hazard
+  class Pickup
+  class RespawnEntry
+  class Compass
+}
+package "domain.rules" {
+  class RuleSet
+  interface TurnContext
+  interface TurnMechanic
+  interface ContactResolver
+  class DepthsContactResolver
+}
+package "domain.action" {
+  class ActionRegistry
+  interface HeroAction
+  class MoveAction
+  class DashAction
+  class StrikeAction
+  class ParryAction
+  class FocusAction
+  class FireAction
+}
+package "domain.events" {
+  class GameEventPublisher
+  interface GameEventListener
+  abstract class GameEvent
+}
+package "Member B (not yet merged; shape taken from the blueprint)"  #F3F3F3 {
+  abstract class EntityFactory <<external>> {
+    +createEnemy(id : String, position : Position, strategy : EnemyMovementStrategy) : Enemy
+    +createGem(position : Position) : Gem
+  }
+  interface EnemyMovementStrategy <<external>> {
+    +nextMove(currentPosition : Position, maze : Maze, heroPosition : Position, otherEnemyPositions : List<Position>, randomSource : RandomSource) : Position
+  }
+}
+
+GameEngine --> GameState : plays turns on
+GameEngine --> GameEventPublisher : publishes to
+GameEngine ..> Compass : bearing
+GameEngine ..> EntityFactory : createGem
+GameState *--> Maze
+GameState *--> Hero
+GameState *--> "0..*" Enemy
+GameState *--> "0..*" Gem
+GameState *--> "0..*" Hazard
+GameState *--> "0..*" Pickup
+GameState *--> "0..*" RespawnEntry
+GameState --> RuleSet : rules
+GameState --> RandomSource : randomSource
+SeededRandomSource ..|> RandomSource
+Maze *--> "w x h" Cell
+Enemy ..> EnemyMovementStrategy : moves by
+RuleSet *--> ActionRegistry
+RuleSet --> ContactResolver
+RuleSet o--> "0..*" TurnMechanic
+DepthsContactResolver ..|> ContactResolver
+ActionRegistry ..> "creates" HeroAction
+MoveAction ..|> HeroAction
+DashAction ..|> HeroAction
+StrikeAction ..|> HeroAction
+ParryAction ..|> HeroAction
+FocusAction ..|> HeroAction
+FireAction ..|> HeroAction
+HeroAction ..> TurnContext : execute(state, ctx)
+TurnMechanic ..> TurnContext : hooks(state, ctx)
+GameEventPublisher o--> "0..*" GameEventListener
+GameEventPublisher ..> GameEvent
+note bottom of TurnContext : built by GameEngine.contextFor(state)\nas an anonymous inner class
+note right of GameEvent : 27 event types:\n9 v1 (HeroMovedEvent, LifeLostEvent, ...)\n18 v2 DEPTHS (DashedEvent, FocusedEvent, ...)\nsee domain-events.puml
+@enduml

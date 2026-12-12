@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StrategyRegistry.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.strategy</a> &gt; <span class="el_source">StrategyRegistry.java</span></div><h1>StrategyRegistry.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.strategy;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Open-closed registry of difficulty levels. New difficulties register via {@link LevelProfile}
+ * without modifying any existing domain class.
+ */
+<span class="fc" id="L12">public class StrategyRegistry {</span>
+
+<span class="fc" id="L14">    private final Map&lt;String, LevelProfile&gt; levels = new LinkedHashMap&lt;&gt;();</span>
+
+    /**
+     * Registers or replaces a difficulty profile under its case-insensitive ID.
+     *
+     * @param profile difficulty definition, non-null
+     * @return this registry for fluent chaining
+     * @throws IllegalArgumentException if {@code profile} is null
+     */
+    public StrategyRegistry register(LevelProfile profile) {
+<span class="fc bfc" id="L24" title="All 2 branches covered.">        if (profile == null) {</span>
+<span class="fc" id="L25">            throw new IllegalArgumentException(&quot;LevelProfile must not be null&quot;);</span>
+        }
+<span class="fc" id="L27">        levels.put(normalize(profile.getId()), profile);</span>
+<span class="fc" id="L28">        return this;</span>
+    }
+
+    /**
+     * Looks up a registered difficulty level (case-insensitive).
+     *
+     * @param levelId level identifier
+     * @return matching {@link LevelProfile}
+     * @throws IllegalArgumentException if {@code levelId} is null, blank, or unknown
+     */
+    public LevelProfile get(String levelId) {
+<span class="fc bfc" id="L39" title="All 4 branches covered.">        if (levelId == null || levelId.isBlank()) {</span>
+<span class="fc" id="L40">            throw new IllegalArgumentException(&quot;Difficulty level is required&quot;);</span>
+        }
+<span class="fc" id="L42">        LevelProfile profile = levels.get(normalize(levelId));</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        if (profile == null) {</span>
+<span class="fc" id="L44">            throw new IllegalArgumentException(&quot;Unknown difficulty level: &quot; + levelId);</span>
+        }
+<span class="fc" id="L46">        return profile;</span>
+    }
+
+    /**
+     * Returns all registered difficulty profiles in registration order.
+     *
+     * @return unmodifiable list of {@link LevelProfile}s
+     */
+    public List&lt;LevelProfile&gt; getAllLevels() {
+<span class="fc" id="L55">        return List.copyOf(levels.values());</span>
+    }
+
+    private static String normalize(String id) {
+<span class="fc" id="L59">        return id.trim().toUpperCase(Locale.ROOT);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

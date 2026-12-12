@@ -1,0 +1,212 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam roundcorner 6
+skinparam ArrowColor #555555
+skinparam ClassBackgroundColor #FDFDF5
+skinparam ClassBorderColor #6b5b3e
+skinparam ClassBackgroundColor<<record>> #EEF6FF
+skinparam ClassBackgroundColor<<external>> #EDEDED
+skinparam ClassBorderColor<<external>> #888888
+skinparam PackageBorderColor #9a8a66
+skinparam stereotypeCBackgroundColor #E9E2CF
+hide empty members
+set namespaceSeparator none
+title domain.events : what the engine announces (Observer subject and 27 event types)
+
+left to right direction
+package "infrastructure (Observer pattern)" {
+  abstract class GameEvent {
+    -gameId : String
+    -type : String
+    -timestamp : long
+    +payload() : Map<String, Object>
+    +getGameId(), getType(), getTimestamp()
+  }
+  interface GameEventListener {
+    +onEvent(GameEvent event) : void
+  }
+  class GameEventPublisher {
+    -listeners : List<GameEventListener>
+    +subscribe(GameEventListener listener) : void
+    +unsubscribe(GameEventListener listener) : void
+    +publish(GameEvent event) : void
+    +getListenerCount() : int
+  }
+}
+package "v1 events (9)" {
+  class EnemyMovedEvent {
+    -enemyId : String
+    -from : Position
+    -to : Position
+  }
+  class GameEndedEvent {
+    -result : GameStatus
+    -score : Score
+  }
+  class GameStartedEvent {
+    -levelId : String
+    -heroPosition : Position
+    -lives : int
+    -compassBearing : double
+    -compassDirection : String
+  }
+  class GemCollectedEvent {
+    -position : Position
+    -currentLives : int
+    -totalGems : int
+  }
+  class GemSpawnedEvent {
+    -position : Position
+  }
+  class HeroMovedEvent {
+    -from : Position
+    -to : Position
+    -direction : Direction
+    -compassBearing : double
+    -compassDirection : String
+  }
+  class LifeLostEvent {
+    -currentLives : int
+    -cause : String
+    -respawnPosition : Position
+    -compassBearing : double
+    -compassDirection : String
+  }
+  class TeleportedEvent {
+    -from : Position
+    -to : Position
+    -compassBearing : double
+    -compassDirection : String
+  }
+  class TurnCompletedEvent {
+    -turnNumber : int
+    -status : GameStatus
+    -compassBearing : double
+    -compassDirection : String
+  }
+}
+package "v2 DEPTHS events (18)" {
+  class ArtifactChargedEvent {
+    -charges : int
+    -max : int
+    -gemPos : Position
+  }
+  class CaveInStruckEvent {
+    -cells : List<Position>
+    -rubble : List<Position>
+    -crushedHero : boolean
+    -dust : boolean
+  }
+  class CaveInWarnedEvent {
+    -cells : List<Position>
+    -turnsLeft : int
+  }
+  class DashedEvent {
+    -from : Position
+    -to : Position
+    -over : Position
+    -slain : List<String>
+  }
+  class EffectAppliedEvent {
+    -id : String
+    -turns : int
+  }
+  class EffectExpiredEvent {
+    -id : String
+  }
+  class EnemyRespawnedEvent {
+    -enemyId : String
+    -pos : Position
+  }
+  class EnemySlainEvent {
+    -enemyId : String
+    -pos : Position
+  }
+  class FocusedEvent {
+    -lives : int
+    -soul : int
+  }
+  class HeroStatusEvent {
+    -soul : int
+    -maxSoul : int
+    -riftCharges : int
+    -riftMax : int
+    -lampRadius : int
+    -pickaxeCharges : int
+    -dashCooldown : int
+    -parryCooldown : int
+    -facing : String
+    -effects : List<Map<String, Object>>
+  }
+  class ParriedEvent {
+    -enemyId : String
+    -from : Position
+    -to : Position
+    -turns : int
+  }
+  class ParryStanceEvent {
+  }
+  class PickupCollectedEvent {
+    -kind : String
+    -pos : Position
+    -pickaxeCharges : int
+  }
+  class PickupSpawnedEvent {
+    -kind : String
+    -pos : Position
+  }
+  class RiftFiredEvent {
+    -from : Position
+    -path : List<Position>
+    -impact : Position
+    -result : String
+    -enemyId : String
+    -dest : Position
+  }
+  class RubbleClearedEvent {
+    -pos : Position
+  }
+  class StruckEvent {
+    -from : Position
+    -target : Position
+    -result : String
+    -enemyId : String
+  }
+  class WallBrokenEvent {
+    -pos : Position
+    -chargesLeft : int
+  }
+}
+GameEventPublisher o--> "0..*" GameEventListener : listeners
+GameEventPublisher ..> GameEvent : publish
+GameEventListener ..> GameEvent : onEvent
+EnemyMovedEvent --|> GameEvent
+GameEndedEvent --|> GameEvent
+GameStartedEvent --|> GameEvent
+GemCollectedEvent --|> GameEvent
+GemSpawnedEvent --|> GameEvent
+HeroMovedEvent --|> GameEvent
+LifeLostEvent --|> GameEvent
+TeleportedEvent --|> GameEvent
+TurnCompletedEvent --|> GameEvent
+ArtifactChargedEvent --|> GameEvent
+CaveInStruckEvent --|> GameEvent
+CaveInWarnedEvent --|> GameEvent
+DashedEvent --|> GameEvent
+EffectAppliedEvent --|> GameEvent
+EffectExpiredEvent --|> GameEvent
+EnemyRespawnedEvent --|> GameEvent
+EnemySlainEvent --|> GameEvent
+FocusedEvent --|> GameEvent
+HeroStatusEvent --|> GameEvent
+ParriedEvent --|> GameEvent
+ParryStanceEvent --|> GameEvent
+PickupCollectedEvent --|> GameEvent
+PickupSpawnedEvent --|> GameEvent
+RiftFiredEvent --|> GameEvent
+RubbleClearedEvent --|> GameEvent
+StruckEvent --|> GameEvent
+WallBrokenEvent --|> GameEvent
+note bottom of GameEvent : Every event also exposes one getter per field (getFrom(), getTo(), ...) and\npayload() : Map<String,Object>. The v1 events keep the empty payload.
+@enduml

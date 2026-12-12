@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CaveInMechanic.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.mechanic</a> &gt; <span class="el_source">CaveInMechanic.java</span></div><h1>CaveInMechanic.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.mechanic;
+
+import com.alexu.cse223.labyrinth.domain.events.CaveInStruckEvent;
+import com.alexu.cse223.labyrinth.domain.events.CaveInWarnedEvent;
+import com.alexu.cse223.labyrinth.domain.events.EnemySlainEvent;
+import com.alexu.cse223.labyrinth.domain.model.CellType;
+import com.alexu.cse223.labyrinth.domain.model.Enemy;
+import com.alexu.cse223.labyrinth.domain.model.GameState;
+import com.alexu.cse223.labyrinth.domain.model.Gem;
+import com.alexu.cse223.labyrinth.domain.model.Hazard;
+import com.alexu.cse223.labyrinth.domain.model.Pickup;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import com.alexu.cse223.labyrinth.domain.rules.DepthsConfig;
+import com.alexu.cse223.labyrinth.domain.rules.TurnContext;
+import com.alexu.cse223.labyrinth.domain.rules.TurnMechanic;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * DEPTHS mechanic: telegraphs impending cave-ins with warning turns, collapses threatened
+ * floor cells into {@link CellType#RUBBLE}, and inflicts life loss if the hero is caught underneath.
+ */
+public class CaveInMechanic implements TurnMechanic {
+
+    private static final int DUST_RADIUS = 2;
+
+    private final DepthsConfig cfg;
+
+    /**
+     * Creates a cave-in mechanic driven by {@link DepthsConfig}.
+     *
+     * @param cfg balance config, non-null
+     */
+<span class="fc" id="L37">    public CaveInMechanic(DepthsConfig cfg) {</span>
+<span class="fc" id="L38">        this.cfg = cfg;</span>
+<span class="fc" id="L39">    }</span>
+
+    /**
+     * Returns the stable mechanic identifier used to distinguish the cave-in hazard rule
+     * within a DEPTHS {@code RuleSet}. Guaranteed non-null and constant across instances;
+     * assumes {@code LampGutterMechanic} (when active) runs after this mechanic in the same turn.
+     *
+     * @return the constant identifier {@code &quot;CAVE_IN&quot;}
+     */
+    @Override
+    public String id() {
+<span class="nc" id="L50">        return &quot;CAVE_IN&quot;;</span>
+    }
+
+    /**
+     * Advances pending cave-in warnings, collapses hazards reaching zero, and schedules new
+     * warnings when {@code turnNumber &gt;= nextCaveInTurn}.
+     *
+     * @param s current game state
+     * @param c turn context
+     */
+    @Override
+    public void onTurnEnd(GameState s, TurnContext c) {
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        if (s.getNextCaveInTurn() &lt;= 0) {</span>
+<span class="nc" id="L63">            s.setNextCaveInTurn(cfg.caveInFirstTurn());</span>
+        }
+
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (collapseDueHazards(s, c)) {</span>
+<span class="fc" id="L67">            return;</span>
+        }
+
+<span class="pc bpc" id="L70" title="2 of 6 branches missed.">        if (!s.isFinished() &amp;&amp; s.getTurnNumber() &gt;= s.getNextCaveInTurn() &amp;&amp; s.getHazards().isEmpty()) {</span>
+<span class="fc" id="L71">            warnNewCaveIn(s, c);</span>
+        }
+<span class="fc" id="L73">    }</span>
+
+    private boolean collapseDueHazards(GameState s, TurnContext c) {
+<span class="fc" id="L76">        List&lt;Hazard&gt; due = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        for (Hazard hazard : s.getHazards()) {</span>
+<span class="fc" id="L78">            hazard.tick();</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">            if (hazard.getTurnsLeft() &lt;= 0) {</span>
+<span class="fc" id="L80">                due.add(hazard);</span>
+            }
+<span class="fc" id="L82">        }</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (due.isEmpty()) {</span>
+<span class="fc" id="L84">            return false;</span>
+        }
+
+<span class="fc" id="L87">        s.getHazards().removeAll(due);</span>
+
+<span class="fc" id="L89">        Position heroPos = s.getHero().getPosition();</span>
+<span class="fc" id="L90">        List&lt;Position&gt; collapsedCells = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L91">        List&lt;Position&gt; rubbleCells = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L92">        boolean crushedHero = false;</span>
+<span class="fc" id="L93">        boolean dust = false;</span>
+
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        for (Hazard hazard : due) {</span>
+<span class="fc" id="L96">            Position pos = hazard.getPosition();</span>
+<span class="fc" id="L97">            collapsedCells.add(pos);</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">            if (heroPos.equals(pos)) {</span>
+<span class="fc" id="L99">                crushedHero = true;</span>
+            }
+<span class="fc bfc" id="L101" title="All 2 branches covered.">            if (heroPos.manhattanDistance(pos) &lt;= DUST_RADIUS) {</span>
+<span class="fc" id="L102">                dust = true;</span>
+            }
+<span class="pc bpc" id="L104" title="1 of 2 branches missed.">            if (s.getMaze().getCell(pos).getType() == CellType.FLOOR) {</span>
+<span class="fc" id="L105">                s.getMaze().setCellType(pos, CellType.RUBBLE);</span>
+<span class="fc" id="L106">                rubbleCells.add(pos);</span>
+<span class="fc" id="L107">                displaceOrSlayEnemies(s, pos, c);</span>
+            }
+<span class="fc" id="L109">        }</span>
+
+<span class="fc" id="L111">        c.emit(new CaveInStruckEvent(s.getGameId(), collapsedCells, rubbleCells, crushedHero, dust));</span>
+
+<span class="fc bfc" id="L113" title="All 2 branches covered.">        if (crushedHero) {</span>
+<span class="fc" id="L114">            return c.loseLife(&quot;CAVE_IN&quot;);</span>
+        }
+<span class="fc" id="L116">        return false;</span>
+    }
+
+    private void displaceOrSlayEnemies(GameState s, Position pos, TurnContext c) {
+<span class="fc bfc" id="L120" title="All 2 branches covered.">        for (Enemy enemy : s.enemiesAt(pos)) {</span>
+<span class="fc" id="L121">            Optional&lt;Position&gt; free = s.freeNeighbourFor(enemy);</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">            if (free.isPresent()) {</span>
+<span class="fc" id="L123">                enemy.moveTo(free.get());</span>
+            } else {
+<span class="fc" id="L125">                s.slay(enemy, cfg.respawnDelay());</span>
+<span class="fc" id="L126">                c.emit(new EnemySlainEvent(s.getGameId(), enemy.getId(), pos));</span>
+            }
+<span class="fc" id="L128">        }</span>
+<span class="fc" id="L129">    }</span>
+
+    private void warnNewCaveIn(GameState s, TurnContext c) {
+<span class="fc" id="L132">        Set&lt;Position&gt; excluded = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L133" title="All 2 branches covered.">        for (Enemy enemy : s.getEnemies()) {</span>
+<span class="fc" id="L134">            excluded.add(enemy.getPosition());</span>
+<span class="fc" id="L135">        }</span>
+<span class="pc bpc" id="L136" title="1 of 2 branches missed.">        for (Gem gem : s.getActiveGems()) {</span>
+<span class="nc bnc" id="L137" title="All 2 branches missed.">            if (!gem.isCollected()) {</span>
+<span class="nc" id="L138">                excluded.add(gem.getPosition());</span>
+            }
+<span class="nc" id="L140">        }</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        for (Pickup pickup : s.getPickups()) {</span>
+<span class="fc" id="L142">            excluded.add(pickup.position());</span>
+<span class="fc" id="L143">        }</span>
+<span class="pc bpc" id="L144" title="1 of 2 branches missed.">        for (Hazard hazard : s.getHazards()) {</span>
+<span class="nc" id="L145">            excluded.add(hazard.getPosition());</span>
+<span class="nc" id="L146">        }</span>
+
+<span class="fc" id="L148">        List&lt;Position&gt; candidates = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L149" title="All 2 branches covered.">        for (Position floor : s.getMaze().getFloorPositions()) {</span>
+<span class="fc bfc" id="L150" title="All 2 branches covered.">            if (!excluded.contains(floor)) {</span>
+<span class="fc" id="L151">                candidates.add(floor);</span>
+            }
+<span class="fc" id="L153">        }</span>
+
+<span class="fc" id="L155">        List&lt;Position&gt; selected = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L156">        int count = Math.min(cfg.caveInCells(), candidates.size());</span>
+<span class="fc bfc" id="L157" title="All 2 branches covered.">        for (int i = 0; i &lt; count; i++) {</span>
+<span class="fc" id="L158">            selected.add(candidates.remove(c.rng().nextInt(candidates.size())));</span>
+        }
+
+<span class="pc bpc" id="L161" title="1 of 2 branches missed.">        if (!selected.isEmpty()) {</span>
+<span class="fc bfc" id="L162" title="All 2 branches covered.">            for (Position pos : selected) {</span>
+<span class="fc" id="L163">                s.getHazards().add(new Hazard(pos, cfg.caveInWarning()));</span>
+<span class="fc" id="L164">            }</span>
+<span class="fc" id="L165">            c.emit(new CaveInWarnedEvent(s.getGameId(), selected, cfg.caveInWarning()));</span>
+<span class="fc" id="L166">            int span = Math.max(1, cfg.caveInIntervalMax() - cfg.caveInIntervalMin() + 1);</span>
+<span class="fc" id="L167">            int interval = cfg.caveInIntervalMin() + c.rng().nextInt(span);</span>
+<span class="fc" id="L168">            s.setNextCaveInTurn(s.getTurnNumber() + interval);</span>
+        }
+<span class="fc" id="L170">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GlobalExceptionHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.api</a> &gt; <span class="el_source">GlobalExceptionHandler.java</span></div><h1>GlobalExceptionHandler.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.api;
+
+import com.alexu.cse223.labyrinth.api.dto.ErrorResponse;
+import java.time.Instant;
+import java.util.NoSuchElementException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+/** Translates exceptions into structured 400, 404 and 409 JSON responses. */
+@RestControllerAdvice
+<span class="fc" id="L14">public class GlobalExceptionHandler {</span>
+
+    /**
+     * Handles illegal actions and invalid request values.
+     *
+     * @param ex exception thrown by a controller or the domain
+     * @return 400 with an {@link ErrorResponse}
+     */
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleBadRequest(IllegalArgumentException ex) {
+<span class="fc" id="L24">        return build(HttpStatus.BAD_REQUEST, &quot;BAD_REQUEST&quot;, ex.getMessage());</span>
+    }
+
+    /**
+     * Handles a malformed or missing request body.
+     *
+     * @param ex JSON parsing exception
+     * @return 400 with an {@link ErrorResponse}
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleUnreadableBody(HttpMessageNotReadableException ex) {
+<span class="fc" id="L35">        return build(HttpStatus.BAD_REQUEST, &quot;MALFORMED_REQUEST&quot;,</span>
+            &quot;Invalid or missing request body&quot;);
+    }
+
+    /**
+     * Handles unknown game and maze IDs.
+     *
+     * @param ex lookup failure
+     * @return 404 with an {@link ErrorResponse}
+     */
+    @ExceptionHandler(NoSuchElementException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleNotFound(NoSuchElementException ex) {
+<span class="fc" id="L47">        return build(HttpStatus.NOT_FOUND, &quot;NOT_FOUND&quot;, ex.getMessage());</span>
+    }
+
+    /**
+     * Handles actions on a finished game.
+     *
+     * @param ex lifecycle conflict
+     * @return 409 with an {@link ErrorResponse}
+     */
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleConflict(IllegalStateException ex) {
+<span class="fc" id="L58">        return build(HttpStatus.CONFLICT, &quot;GAME_FINISHED&quot;, ex.getMessage());</span>
+    }
+
+    private ResponseEntity&lt;ErrorResponse&gt; build(HttpStatus status, String code, String message) {
+<span class="fc" id="L62">        return ResponseEntity.status(status).body(</span>
+<span class="fc" id="L63">            new ErrorResponse(status.value(), code, message, Instant.now().toString()));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

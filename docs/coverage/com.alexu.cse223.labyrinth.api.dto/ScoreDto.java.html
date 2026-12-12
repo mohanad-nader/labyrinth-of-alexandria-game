@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ScoreDto.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.api.dto</a> &gt; <span class="el_source">ScoreDto.java</span></div><h1>ScoreDto.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.api.dto;
+
+import com.alexu.cse223.labyrinth.domain.model.Score;
+
+/** Final score returned when a game ends. */
+public class ScoreDto {
+
+    private final int gemsCollected;
+    private final int turnsTaken;
+    private final int livesRemaining;
+    private final long elapsedTimeMs;
+
+    /**
+     * Creates a score payload.
+     *
+     * @param gemsCollected  gems collected
+     * @param turnsTaken     turns played
+     * @param livesRemaining lives left
+     * @param elapsedTimeMs  play time in milliseconds
+     */
+<span class="fc" id="L21">    public ScoreDto(int gemsCollected, int turnsTaken, int livesRemaining, long elapsedTimeMs) {</span>
+<span class="fc" id="L22">        this.gemsCollected = gemsCollected;</span>
+<span class="fc" id="L23">        this.turnsTaken = turnsTaken;</span>
+<span class="fc" id="L24">        this.livesRemaining = livesRemaining;</span>
+<span class="fc" id="L25">        this.elapsedTimeMs = elapsedTimeMs;</span>
+<span class="fc" id="L26">    }</span>
+
+    /**
+     * Maps a domain score.
+     *
+     * @param score domain score, {@code null} while the game is running
+     * @return score payload, or {@code null}
+     */
+    public static ScoreDto fromDomain(Score score) {
+<span class="fc bfc" id="L35" title="All 2 branches covered.">        if (score == null) {</span>
+<span class="fc" id="L36">            return null;</span>
+        }
+<span class="fc" id="L38">        return new ScoreDto(score.getGemsCollected(), score.getTurnsTaken(),</span>
+<span class="fc" id="L39">            score.getLivesRemaining(), score.getElapsedTimeMs());</span>
+    }
+
+    /** @return gems collected */
+<span class="fc" id="L43">    public int getGemsCollected() { return gemsCollected; }</span>
+
+    /** @return turns played */
+<span class="fc" id="L46">    public int getTurnsTaken() { return turnsTaken; }</span>
+
+    /** @return lives left */
+<span class="fc" id="L49">    public int getLivesRemaining() { return livesRemaining; }</span>
+
+    /** @return play time in milliseconds */
+<span class="fc" id="L52">    public long getElapsedTimeMs() { return elapsedTimeMs; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,211 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam roundcorner 6
+skinparam ArrowColor #555555
+skinparam ClassBackgroundColor #FDFDF5
+skinparam ClassBorderColor #6b5b3e
+skinparam ClassBackgroundColor<<record>> #EEF6FF
+skinparam ClassBackgroundColor<<external>> #EDEDED
+skinparam ClassBorderColor<<external>> #888888
+skinparam PackageBorderColor #9a8a66
+skinparam stereotypeCBackgroundColor #E9E2CF
+hide empty members
+set namespaceSeparator none
+title domain.engine, domain.rules, domain.action : the turn loop and the rule set (Member A)
+
+left to right direction
+package "domain.engine" {
+  interface RandomSource {
+    +nextInt(int bound) : int
+    +nextDouble() : double
+  }
+  class GameEngine {
+    -eventPublisher : GameEventPublisher
+    -entityFactory : EntityFactory
+    +GameEngine(GameEventPublisher eventPublisher, EntityFactory entityFactory)
+    +initializeSessionEvents(GameState state) : void
+    +playTurn(GameState state, Direction direction) : GameState
+    +playAction(GameState state, ActionSpec spec) : GameState
+  }
+  class SeededRandomSource {
+    -random : Random
+    +SeededRandomSource(long seed)
+    +nextInt(int bound) : int
+    +nextDouble() : double
+  }
+}
+package "domain.rules" {
+  interface ContactResolver {
+    +resolve(GameState s, Enemy enemy, TurnContext c) : ContactOutcome
+  }
+  interface TurnContext {
+    +emit(GameEvent event) : void
+    +rng() : RandomSource
+    +loseLife(String cause) : boolean
+  }
+  interface TurnMechanic {
+    +onTurnStart(GameState s, TurnContext c) : void
+    +onHeroLanded(GameState s, TurnContext c) : void
+    +onTurnEnd(GameState s, TurnContext c) : void
+    +onGemCollected(GameState s, TurnContext c) : void
+    +onLifeLost(GameState s, TurnContext c, String cause) : void
+    +id() : String
+  }
+  enum ContactOutcome {
+    HERO_HIT
+    ENEMY_STAGGERED
+    ENEMY_SLAIN
+  }
+  class DepthsConfig <<record>> {
+    +soulMax : int
+    +focusCost : int
+    +dashCooldown : int
+    +parryCooldown : int
+    +pickaxeCharges : int
+    +crackedWalls : int
+    +lampRadius : int
+    +gutterRadius : int
+    +gutterTurns : int
+    +ankhP : double
+    +ankhTurns : int
+    +respawnDelay : int
+    +caveInFirstTurn : int
+    +caveInIntervalMin : int
+    +caveInIntervalMax : int
+    +caveInCells : int
+    +caveInWarning : int
+    +riftMax : int
+    +riftRange : int
+    +riftBanishMin : int
+    +{static} defaults() : DepthsConfig
+  }
+  class DepthsContactResolver {
+    -cfg : DepthsConfig
+    +DepthsContactResolver(DepthsConfig cfg)
+    +resolve(GameState s, Enemy enemy, TurnContext c) : ContactOutcome
+  }
+  class Effects {
+    +{static} SUN_BLESSED : String
+    +{static} LAMP_GUTTER : String
+  }
+  class RuleSet {
+    +{static} CLASSIC : String
+    +{static} DEPTHS : String
+    -id : String
+    -actions : ActionRegistry
+    -contact : ContactResolver
+    -mechanics : List<TurnMechanic>
+    -cfg : DepthsConfig
+    +RuleSet(String id, ActionRegistry actions, ContactResolver contact, List<TurnMechanic> mechanics, DepthsConfig cfg)
+    +{static} classic() : RuleSet
+    +actions() : ActionRegistry
+    +contact() : ContactResolver
+    +mechanics() : List<TurnMechanic>
+    +cfg() : DepthsConfig
+    +id() : String
+    +isDepths() : boolean
+  }
+}
+package "domain.action" {
+  interface HeroAction {
+    +type() : String
+    +validate(GameState state) : void
+    +execute(GameState state, TurnContext ctx) : Optional<Position>
+  }
+  class ActionRegistry {
+    -factories : Map<String, Function<ActionSpec, HeroAction>>
+    +{static} classic() : ActionRegistry
+    +{static} depths(DepthsConfig cfg) : ActionRegistry
+    +register(String type, Function<ActionSpec, HeroAction> factory) : ActionRegistry
+    +create(ActionSpec spec) : HeroAction
+    +types() : Set<String>
+  }
+  class ActionSpec <<record>> {
+    +type : String
+    +direction : Direction
+  }
+  class DashAction {
+    -dir : Direction
+    -cfg : DepthsConfig
+    +DashAction(ActionSpec spec, DepthsConfig cfg)
+    +type() : String
+    +validate(GameState s) : void
+    +execute(GameState s, TurnContext c) : Optional<Position>
+  }
+  class FireAction {
+    -cfg : DepthsConfig
+    +FireAction(ActionSpec spec, DepthsConfig cfg)
+    +type() : String
+    +validate(GameState s) : void
+    +execute(GameState s, TurnContext c) : Optional<Position>
+  }
+  class FocusAction {
+    -cfg : DepthsConfig
+    +FocusAction(ActionSpec spec, DepthsConfig cfg)
+    +type() : String
+    +validate(GameState s) : void
+    +execute(GameState s, TurnContext c) : Optional<Position>
+  }
+  class MoveAction {
+    -dir : Direction
+    +MoveAction(ActionSpec spec)
+    +type() : String
+    +validate(GameState s) : void
+    +execute(GameState s, TurnContext c) : Optional<Position>
+  }
+  class ParryAction {
+    -cfg : DepthsConfig
+    +ParryAction(ActionSpec spec, DepthsConfig cfg)
+    +type() : String
+    +validate(GameState s) : void
+    +execute(GameState s, TurnContext c) : Optional<Position>
+  }
+  class StrikeAction {
+    -cfg : DepthsConfig
+    +StrikeAction(ActionSpec spec, DepthsConfig cfg)
+    +type() : String
+    +validate(GameState s) : void
+    +execute(GameState s, TurnContext c) : Optional<Position>
+  }
+}
+class Enemy <<domain.model>> #F0F0F0
+class GameEvent <<domain.events>> #F0F0F0
+class GameEventPublisher <<domain.events>> #F0F0F0
+class GameState <<domain.model>> #F0F0F0
+package "Member B (not yet merged; shape taken from the blueprint)"  #F3F3F3 {
+  abstract class EntityFactory <<external>> {
+    +createEnemy(id : String, position : Position, strategy : EnemyMovementStrategy) : Enemy
+    +createGem(position : Position) : Gem
+  }
+  interface EnemyMovementStrategy <<external>> {
+    +nextMove(currentPosition : Position, maze : Maze, heroPosition : Position, otherEnemyPositions : List<Position>, randomSource : RandomSource) : Position
+  }
+}
+GameEngine ..> EntityFactory : createGem
+Enemy ..> EnemyMovementStrategy
+
+GameEngine --> GameEventPublisher : eventPublisher
+SeededRandomSource ..|> RandomSource
+DepthsContactResolver ..|> ContactResolver
+RuleSet --> ActionRegistry : actions
+RuleSet --> ContactResolver : contact
+RuleSet --> "0..*" TurnMechanic : mechanics
+ActionRegistry --> "0..*" HeroAction : factories
+DashAction ..|> HeroAction
+FireAction ..|> HeroAction
+FocusAction ..|> HeroAction
+MoveAction ..|> HeroAction
+ParryAction ..|> HeroAction
+StrikeAction ..|> HeroAction
+GameEngine ..> GameState
+ContactResolver ..> GameState
+ContactResolver ..> TurnContext
+ContactResolver ..> Enemy
+TurnContext ..> GameEvent
+TurnContext ..> RandomSource
+TurnMechanic ..> GameState
+TurnMechanic ..> TurnContext
+HeroAction ..> GameState
+HeroAction ..> TurnContext
+@enduml

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EnemyDto.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.api.dto</a> &gt; <span class="el_source">EnemyDto.java</span></div><h1>EnemyDto.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.api.dto;
+
+import com.alexu.cse223.labyrinth.domain.model.Enemy;
+
+/** Enemy snapshot for API responses. */
+public class EnemyDto {
+
+    private final String id;
+    private final PositionDto position;
+    private final int staggered;
+
+    /**
+     * Creates an enemy payload.
+     *
+     * @param id        enemy ID
+     * @param position  enemy position
+     * @param staggered turns the enemy will still skip
+     */
+<span class="fc" id="L19">    public EnemyDto(String id, PositionDto position, int staggered) {</span>
+<span class="fc" id="L20">        this.id = id;</span>
+<span class="fc" id="L21">        this.position = position;</span>
+<span class="fc" id="L22">        this.staggered = staggered;</span>
+<span class="fc" id="L23">    }</span>
+
+    /**
+     * Maps a domain enemy.
+     *
+     * @param enemy domain enemy
+     * @return enemy payload
+     */
+    public static EnemyDto fromDomain(Enemy enemy) {
+<span class="fc" id="L32">        return new EnemyDto(enemy.getId(), PositionDto.fromDomain(enemy.getPosition()),</span>
+<span class="fc" id="L33">            enemy.getStaggered());</span>
+    }
+
+    /** @return enemy ID */
+<span class="fc" id="L37">    public String getId() { return id; }</span>
+
+    /** @return enemy position */
+<span class="fc" id="L40">    public PositionDto getPosition() { return position; }</span>
+
+    /** @return turns the enemy will still skip */
+<span class="fc" id="L43">    public int getStaggered() { return staggered; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

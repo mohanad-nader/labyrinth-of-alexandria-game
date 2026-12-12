@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HudDto.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.api.dto</a> &gt; <span class="el_source">HudDto.java</span></div><h1>HudDto.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.api.dto;
+
+/** Head-Up Display payload produced by {@code HudProjector}. */
+public class HudDto {
+
+    private final int lives;
+    private final PositionDto position;
+    private final int turnNumber;
+    private final double compassBearing;
+    private final String compassDirection;
+    private final int gemsCollected;
+    private final String level;
+    private final HeroStatusDto status;
+
+    /**
+     * Creates a CLASSIC HUD payload with no status block.
+     *
+     * @param lives            current lives
+     * @param position         hero position
+     * @param turnNumber       current turn
+     * @param compassBearing   bearing to the nearest exit in degrees
+     * @param compassDirection eight-point direction to the nearest exit
+     * @param gemsCollected    gems collected
+     * @param level            difficulty level ID
+     */
+    public HudDto(int lives, PositionDto position, int turnNumber, double compassBearing,
+                  String compassDirection, int gemsCollected, String level) {
+<span class="nc" id="L28">        this(lives, position, turnNumber, compassBearing, compassDirection, gemsCollected,</span>
+            level, null);
+<span class="nc" id="L30">    }</span>
+
+    /**
+     * Creates a HUD payload.
+     *
+     * @param lives            current lives
+     * @param position         hero position
+     * @param turnNumber       current turn
+     * @param compassBearing   bearing to the nearest exit in degrees
+     * @param compassDirection eight-point direction to the nearest exit
+     * @param gemsCollected    gems collected
+     * @param level            difficulty level ID
+     * @param status           DEPTHS hero status, or {@code null} in CLASSIC
+     */
+    public HudDto(int lives, PositionDto position, int turnNumber, double compassBearing,
+<span class="fc" id="L45">                  String compassDirection, int gemsCollected, String level, HeroStatusDto status) {</span>
+<span class="fc" id="L46">        this.lives = lives;</span>
+<span class="fc" id="L47">        this.position = position;</span>
+<span class="fc" id="L48">        this.turnNumber = turnNumber;</span>
+<span class="fc" id="L49">        this.compassBearing = compassBearing;</span>
+<span class="fc" id="L50">        this.compassDirection = compassDirection;</span>
+<span class="fc" id="L51">        this.gemsCollected = gemsCollected;</span>
+<span class="fc" id="L52">        this.level = level;</span>
+<span class="fc" id="L53">        this.status = status;</span>
+<span class="fc" id="L54">    }</span>
+
+    /** @return current lives */
+<span class="fc" id="L57">    public int getLives() { return lives; }</span>
+
+    /** @return hero position */
+<span class="fc" id="L60">    public PositionDto getPosition() { return position; }</span>
+
+    /** @return current turn */
+<span class="fc" id="L63">    public int getTurnNumber() { return turnNumber; }</span>
+
+    /** @return bearing to the nearest exit in degrees */
+<span class="fc" id="L66">    public double getCompassBearing() { return compassBearing; }</span>
+
+    /** @return eight-point direction to the nearest exit */
+<span class="fc" id="L69">    public String getCompassDirection() { return compassDirection; }</span>
+
+    /** @return gems collected */
+<span class="fc" id="L72">    public int getGemsCollected() { return gemsCollected; }</span>
+
+    /** @return difficulty level ID */
+<span class="fc" id="L75">    public String getLevel() { return level; }</span>
+
+    /** @return DEPTHS hero status, or {@code null} in CLASSIC */
+<span class="fc" id="L78">    public HeroStatusDto getStatus() { return status; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

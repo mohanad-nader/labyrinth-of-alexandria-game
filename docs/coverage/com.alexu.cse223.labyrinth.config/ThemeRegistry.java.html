@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ThemeRegistry.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.config</a> &gt; <span class="el_source">ThemeRegistry.java</span></div><h1>ThemeRegistry.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.config;
+
+import java.util.Map;
+import org.springframework.stereotype.Component;
+
+/**
+ * Maps a maze ID to its presentation theme, keeping the domain theme-free.
+ * Adding a themed maze takes one map entry.
+ */
+@Component
+<span class="fc" id="L11">public class ThemeRegistry {</span>
+
+    private static final String DEFAULT_THEME = &quot;CATACOMB&quot;;
+
+<span class="fc" id="L15">    private final Map&lt;String, String&gt; themes = Map.of(</span>
+        &quot;catacombs-1&quot;, &quot;PHARAONIC&quot;,
+        &quot;catacombs-2&quot;, &quot;GREEK&quot;,
+        &quot;catacombs-3&quot;, &quot;LIBRARY&quot;);
+
+    /**
+     * Returns the theme of a maze.
+     *
+     * @param mazeId maze identifier, may be {@code null}
+     * @return theme name, or {@code CATACOMB} for {@code null} and unmapped IDs
+     */
+    public String themeOf(String mazeId) {
+<span class="fc bfc" id="L27" title="All 2 branches covered.">        if (mazeId == null) {</span>
+<span class="fc" id="L28">            return DEFAULT_THEME;</span>
+        }
+<span class="fc" id="L30">        return themes.getOrDefault(mazeId, DEFAULT_THEME);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>
