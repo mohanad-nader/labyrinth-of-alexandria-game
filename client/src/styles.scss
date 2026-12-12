@@ -1,0 +1,79 @@
+:root {
+  --bg-obsidian: #0d0b10;
+  --bg-basalt: #17141d;
+  --bg-panel: #1e1a26;
+  --text-sand: #efe6d5;
+  --text-muted: #9d94a6;
+  --gold: #d4af37;
+  --gold-bright: #f3cf6a;
+  --wall-stone: #2a2433;
+  --wall-bevel: #3e354b;
+  --floor-lit: #42372c;
+  --floor-memory: #1f1b24;
+  --hero-amber: #ffb830;
+  --enemy-crimson: #d9383a;
+  --gem-lapis: #2ea8e0;
+  --well-abyss: #050408;
+  --loophole-violet: #8e44ad;
+  --exit-emerald: #2ecc71;
+  --entrance-jade: #1e8449;
+  --accent: #d4af37;          // per-area accent, set by the board from the ThemeProfile
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: 'Inter', system-ui, sans-serif;
+  background: radial-gradient(circle at top, #1b1624 0%, var(--bg-obsidian) 70%);
+  color: var(--text-sand);
+  min-height: 100vh;
+}
+
+h1, h2, h3 {
+  font-family: 'Cinzel', Georgia, serif;
+  letter-spacing: 0.04em;
+  margin: 0;
+}
+
+.mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+button:focus-visible, input:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+
+@keyframes flashCrimson {
+  0%   { box-shadow: inset 0 0 0 0 rgba(217, 56, 58, 0); }
+  25%  { box-shadow: inset 0 0 80px 24px rgba(217, 56, 58, 0.75); }
+  100% { box-shadow: inset 0 0 0 0 rgba(217, 56, 58, 0); }
+}
+@keyframes pulseViolet {
+  0%   { box-shadow: inset 0 0 0 0 rgba(142, 68, 173, 0); }
+  35%  { box-shadow: inset 0 0 70px 18px rgba(195, 124, 230, 0.7); }
+  100% { box-shadow: inset 0 0 0 0 rgba(142, 68, 173, 0); }
+}
+@keyframes sparkleGold {
+  0%   { box-shadow: inset 0 0 0 0 rgba(46, 168, 224, 0); }
+  35%  { box-shadow: inset 0 0 55px 14px rgba(46, 168, 224, 0.65); }
+  100% { box-shadow: inset 0 0 0 0 rgba(46, 168, 224, 0); }
+}
+
+// Sprite sheet clocks (SpriteService.style): one keyframe per frame count. Frames are 16 px wide, atlas is 64 px.
+@keyframes spr-2 { from { background-position-x: 0 } to { background-position-x: -32px } }
+@keyframes spr-3 { from { background-position-x: 0 } to { background-position-x: -48px } }
+@keyframes spr-4 { from { background-position-x: 0 } to { background-position-x: -64px } }
+.spr { image-rendering: pixelated; }
+
+// Hit-stop freezes every sprite clock inside the board.
+.hitstop * { animation-play-state: paused !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+// Loophole portal: 4 HD frames swapped as discrete background-image keyframes (no JS timer, no change detection).
+@keyframes loophole-spin {
+  0%   { background-image: url(/assets/tiles_hd/shared/loophole_0.png); }
+  25%  { background-image: url(/assets/tiles_hd/shared/loophole_1.png); }
+  50%  { background-image: url(/assets/tiles_hd/shared/loophole_2.png); }
+  75%  { background-image: url(/assets/tiles_hd/shared/loophole_3.png); }
+  100% { background-image: url(/assets/tiles_hd/shared/loophole_0.png); }
+}

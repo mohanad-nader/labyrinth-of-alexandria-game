@@ -1,0 +1,115 @@
+<aside class="hud-panel" *ngIf="hud$ | async as hud">
+  <app-compass [bearing]="hud.compassBearing" [directionLabel]="hud.compassDirection"></app-compass>
+
+  <div class="stats-card">
+    <div class="stat-row">
+      <span class="label">Vitality</span>
+      <span class="hearts" role="img" [attr.aria-label]="hud.lives + ' lives remaining'">
+        <span *ngFor="let full of heartSlots(hud.lives)" class="ico"><span class="spr" [ngStyle]="icon('heart', full)"></span></span>
+      </span>
+    </div>
+
+    <ng-container *ngIf="hud.status as st">
+      <div class="stat-row">
+        <span class="label">Soul</span>
+        <span class="orbs" role="img" [attr.aria-label]="'Soul ' + st.soul + ' of ' + st.maxSoul">
+          <span *ngFor="let full of pips(st.soul, st.maxSoul)" class="ico"><span class="spr" [ngStyle]="icon('soul_orb', full)"></span></span>
+        </span>
+      </div>
+
+      <div class="stat-row gun-row">
+        <span class="label">Rift Gun</span>
+        <span class="gun-wrap">
+          <span #gun class="gun" [class.pulse]="gunPulse" [class.charged]="st.riftCharges > 0" aria-hidden="true">
+            <span class="spr" [ngStyle]="gunStyle(st.riftCharges)"></span>
+          </span>
+          <span class="pips" [attr.aria-label]="st.riftCharges + ' of ' + st.riftMax + ' rift charges'" role="img">
+            <i *ngFor="let on of pips(st.riftCharges, st.riftMax)" class="pip lapis" [class.on]="on"></i>
+          </span>
+        </span>
+      </div>
+
+      <div class="stat-row">
+        <span class="label">Dash</span>
+        <span class="value mono" [class.ready]="st.dashCooldown === 0">{{ st.dashCooldown === 0 ? 'ready' : 'in ' + st.dashCooldown }}</span>
+      </div>
+      <div class="stat-row">
+        <span class="label">Parry</span>
+        <span class="value mono" [class.ready]="st.parryCooldown === 0">{{ st.parryCooldown === 0 ? 'ready' : 'in ' + st.parryCooldown }}</span>
+      </div>
+      <div class="stat-row">
+        <span class="label">Pickaxe</span>
+        <span class="value mono">⛏ ×{{ st.pickaxeCharges }}</span>
+      </div>
+      <div class="stat-row" *ngIf="st.effects.length">
+        <span class="label">Effects</span>
+        <span class="chips">
+          <span *ngFor="let e of st.effects" class="chip" [class.buff]="e.id === 'SUN_BLESSED'" [class.debuff]="e.id === 'LAMP_GUTTER'">
+            {{ effectLabel(e.id) }} <b class="mono">{{ e.turnsLeft }}</b>
+          </span>
+        </span>
+      </div>
+    </ng-container>
+
+    <div class="stat-row">
+      <span class="label">Position</span>
+      <span class="value mono">({{ hud.position.x }}, {{ hud.position.y }})</span>
+    </div>
+    <div class="stat-row">
+      <span class="label">Turn</span>
+      <span class="value mono">{{ hud.turnNumber }}</span>
+    </div>
+    <div class="stat-row">
+      <span class="label">Gems</span>
+      <span class="value mono gem-val">◆ {{ hud.gemsCollected }}</span>
+    </div>
+    <div class="stat-row">
+      <span class="label">Level</span>
+      <span class="badge">{{ hud.level }}</span>
+    </div>
+    <div class="stat-row" *ngIf="gameState$ | async as state">
+      <span class="label">Seed</span>
+      <span class="value mono">{{ state.seed }}</span>
+    </div>
+  </div>
+
+  <div class="controls-card">
+    <div class="dpad">
+      <button type="button" class="dpad-btn up" (click)="move('UP')" aria-label="Move Up">↑</button>
+      <button type="button" class="dpad-btn left" (click)="move('LEFT')" aria-label="Move Left">←</button>
+      <button type="button" class="dpad-btn down" (click)="move('DOWN')" aria-label="Move Down">↓</button>
+      <button type="button" class="dpad-btn right" (click)="move('RIGHT')" aria-label="Move Right">→</button>
+    </div>
+
+    <!-- Depths actions for touch devices; only shown when the server runs the DEPTHS rule set -->
+    <div class="action-btns" *ngIf="hud.status as st">
+      <button type="button" class="act-btn" (click)="dash(st.facing)" [disabled]="st.dashCooldown > 0" aria-label="Dash (Shift plus direction)">⚡ Dash</button>
+      <button type="button" class="act-btn" (click)="act({ type: 'STRIKE' })" aria-label="Strike (J)">⚔ Strike</button>
+      <button type="button" class="act-btn" (click)="act({ type: 'PARRY' })" [disabled]="st.parryCooldown > 0" aria-label="Parry (K)">🛡 Parry</button>
+      <button type="button" class="act-btn" (click)="act({ type: 'FOCUS' })" aria-label="Focus (H)">✦ Focus</button>
+      <button type="button" class="act-btn lapis" (click)="act({ type: 'FIRE' })" [disabled]="st.riftCharges === 0" aria-label="Fire Rift Gun (L)">◎ Fire</button>
+    </div>
+
+    <div class="utility-btns">
+      <button type="button" class="util-btn" (click)="mazeRender.toggleFlare()">
+        {{ mazeRender.flareMap ? '☀️ Map Lit' : '🔦 Fog Active' }}
+      </button>
+      <button type="button" class="util-btn" (click)="sound.toggleMute()">
+        {{ sound.muted ? '🔇 Muted' : '🔊 Sound' }}
+      </button>
+      <button type="button" class="util-btn" (click)="restart()">↻ Restart (R)</button>
+      <button type="button" class="util-btn" (click)="backToMenu()">🏛️ Menu</button>
+    </div>
+  </div>
+
+  <div class="warning-banner" role="status" aria-live="assertive" *ngIf="statusBanner$ | async as msg">{{ msg }}</div>
+
+  <div class="chronicle-card">
+    <div class="chronicle-title">Catacomb Chronicle</div>
+    <ul class="chronicle-list" aria-live="polite">
+      <li *ngFor="let entry of chronicle$ | async" [ngClass]="'entry-' + entry.kind">
+        <span class="mono">T{{ entry.turn }}</span> {{ entry.text }}
+      </li>
+    </ul>
+  </div>
+</aside>

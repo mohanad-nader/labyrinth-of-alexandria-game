@@ -1,0 +1,149 @@
+{
+  "id": "smasher",
+  "name": "Smasher",
+  "author": "user HD art (sliced from preview_char sheet)",
+  "frameSize": [
+    184,
+    208
+  ],
+  "anchor": "bottom-center",
+  "displayHeightTiles": 1.8,
+  "animations": {
+    "walk_down": {
+      "frames": [
+        "frames/walk_down_0.png",
+        "frames/walk_down_1.png",
+        "frames/walk_down_2.png",
+        "frames/walk_down_3.png"
+      ],
+      "fps": 11,
+      "loop": true
+    },
+    "walk_up": {
+      "frames": [
+        "frames/walk_up_0.png",
+        "frames/walk_up_1.png",
+        "frames/walk_up_2.png",
+        "frames/walk_up_3.png"
+      ],
+      "fps": 11,
+      "loop": true
+    },
+    "walk_right": {
+      "frames": [
+        "frames/walk_right_0.png",
+        "frames/walk_right_1.png",
+        "frames/walk_right_2.png",
+        "frames/walk_right_3.png"
+      ],
+      "fps": 11,
+      "loop": true
+    },
+    "walk_left": {
+      "frames": [
+        "frames/walk_left_0.png",
+        "frames/walk_left_1.png",
+        "frames/walk_left_2.png",
+        "frames/walk_left_3.png"
+      ],
+      "fps": 11,
+      "loop": true
+    },
+    "idle_down": {
+      "frames": [
+        "frames/walk_down_0.png"
+      ],
+      "fps": 0,
+      "loop": true
+    },
+    "idle_up": {
+      "frames": [
+        "frames/walk_up_0.png"
+      ],
+      "fps": 0,
+      "loop": true
+    },
+    "idle_left": {
+      "frames": [
+        "frames/walk_left_0.png"
+      ],
+      "fps": 0,
+      "loop": true
+    },
+    "idle_right": {
+      "frames": [
+        "frames/walk_right_0.png"
+      ],
+      "fps": 0,
+      "loop": true
+    },
+    "parry": {
+      "frames": [
+        "frames/parry_0.png",
+        "frames/parry_1.png",
+        "frames/parry_2.png",
+        "frames/parry_3.png"
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "strike": {
+      "frames": [
+        "frames/strike_0.png",
+        "frames/strike_1.png",
+        "frames/strike_2.png",
+        "frames/strike_3.png"
+      ],
+      "fps": 17,
+      "loop": false
+    },
+    "dash": {
+      "frames": [
+        "frames/dash_0.png",
+        "frames/dash_1.png",
+        "frames/dash_2.png",
+        "frames/dash_3.png"
+      ],
+      "fps": 25,
+      "loop": false
+    },
+    "focus": {
+      "frames": [
+        "frames/focus_0.png",
+        "frames/focus_1.png",
+        "frames/focus_2.png",
+        "frames/focus_3.png"
+      ],
+      "fps": 6,
+      "loop": false
+    },
+    "hurt": {
+      "frames": [
+        "frames/hurt_0.png",
+        "frames/hurt_1.png",
+        "frames/hurt_2.png",
+        "frames/hurt_3.png"
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "blessing": {
+      "frames": [
+        "frames/blessing_0.png",
+        "frames/blessing_1.png",
+        "frames/blessing_2.png",
+        "frames/blessing_3.png"
+      ],
+      "fps": 8,
+      "loop": false
+    }
+  },
+  "fallbacks": {
+    "fire": "strike",
+    "death": "hurt",
+    "idle_left": "walk_left",
+    "idle_right": "walk_right",
+    "idle_up": "walk_up",
+    "idle_down": "walk_down"
+  }
+}

@@ -1,0 +1,59 @@
+<div class="menu-card">
+  <h2>Prepare Your Descent</h2>
+  <p class="intro">Lowered with an oil lamp, a rope, and three lives. Follow the brass compass out.</p>
+
+  <div *ngIf="errorMsg" class="error-banner" role="alert">{{ errorMsg }}</div>
+  <div *ngIf="loading" class="loading"><span class="spinner"></span> Loading catacomb maps...</div>
+
+  <form *ngIf="!loading" (ngSubmit)="startGame()">
+    <div class="field">
+      <label for="playerName">Explorer Name</label>
+      <input id="playerName" type="text" [(ngModel)]="playerName" name="playerName" placeholder="Explorer" maxlength="32">
+    </div>
+
+    <div class="field">
+      <label>Choose Your Explorer</label>
+      <app-character-select></app-character-select>
+    </div>
+
+    <div class="field">
+      <label>Select Catacomb Maze</label>
+      <div class="card-grid">
+        <button type="button" *ngFor="let m of mazes" class="choice-card" [class.selected]="selectedMazeId === m.id" (click)="selectedMazeId = m.id">
+          <strong>{{ m.name }}</strong>
+          <span class="meta mono">{{ m.width }}×{{ m.height }} · {{ m.sourceFormat }}</span>
+          <span class="theme-badge">{{ themeLabel(m.theme).icon }} {{ themeLabel(m.theme).name }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Select Threat Level</label>
+      <div class="card-grid">
+        <button type="button" *ngFor="let lvl of levels" class="choice-card" [class.selected]="selectedLevel === lvl.id" (click)="selectedLevel = lvl.id">
+          <strong>{{ lvl.displayName }}</strong>
+          <span class="meta">{{ lvl.description }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="field toggle">
+      <label class="switch">
+        <input type="checkbox" [(ngModel)]="depthsMode" name="depthsMode">
+        <span class="track"></span>
+        <span class="switch-text"><strong>Depths mode</strong>
+          <small>Dash, strike, parry, focus, Rift Gun, cave-ins. Off = the classic rules only.</small></span>
+      </label>
+    </div>
+
+    <div class="field">
+      <label for="seed">Expedition Seed (optional, for deterministic replay)</label>
+      <input id="seed" type="number" [(ngModel)]="seedInput" name="seed" placeholder="Leave blank for random">
+    </div>
+
+    <button type="submit" class="start-btn" [disabled]="!selectedMazeId || starting">
+      {{ starting ? 'Opening Shaft...' : 'Descend Into the Catacombs' }}
+    </button>
+    <button type="button" class="story-btn" (click)="replayStory()">📜 Story: replay the intro</button>
+  </form>
+</div>

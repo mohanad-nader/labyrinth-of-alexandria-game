@@ -1,0 +1,23 @@
+<div class="overlay" role="dialog" aria-modal="true" [attr.aria-label]="isWin ? 'You escaped' : 'Game over'">
+  <div class="modal" [class.won]="isWin" [class.lost]="!isWin">
+    <h2>{{ isWin ? 'Escaped Kom El-Shoqafa!' : 'Claimed by the Labyrinth' }}</h2>
+    <p class="tagline">
+      {{ isWin ? 'You followed the brass needle into Alexandrian daylight.' : 'Your oil lamp flickered out in the deep galleries.' }}
+    </p>
+
+    <div class="score-grid" *ngIf="state.score as s">
+      <div class="metric"><span>Gems Collected</span><strong class="mono">{{ s.gemsCollected }}</strong></div>
+      <div class="metric"><span>Turns Taken</span><strong class="mono">{{ s.turnsTaken }}</strong></div>
+      <div class="metric"><span>Lives Remaining</span><strong class="mono">{{ s.livesRemaining }}</strong></div>
+      <div class="metric"><span>Elapsed Time</span><strong class="mono">{{ (s.elapsedTimeMs / 1000).toFixed(1) }}s</strong></div>
+      <div class="metric"><span>Expedition Seed</span><strong class="mono">{{ state.seed }}</strong></div>
+    </div>
+
+    <p class="epilogue" *ngIf="epilogue"><ng-container *ngFor="let line of epilogue">{{ line }}<br></ng-container></p>
+
+    <div class="actions">
+      <button type="button" class="btn-primary" (click)="restart()">Replay Same Seed</button>
+      <button type="button" class="btn-secondary" (click)="backToMenu()">Main Menu</button>
+    </div>
+  </div>
+</div>

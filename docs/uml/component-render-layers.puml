@@ -1,0 +1,31 @@
+@startuml component-render-layers
+title Board rendering stack (bottom to top)
+skinparam shadowing false
+skinparam note {
+  BackgroundColor #2a2433
+  BorderColor #9d94a6
+  FontColor #efe6d5
+}
+skinparam backgroundColor #0d0b10
+skinparam rectangle {
+  BackgroundColor #1e1a26
+  BorderColor #d4af37
+  FontColor #efe6d5
+}
+skinparam defaultFontColor #efe6d5
+
+rectangle "7  FxOverlay (fixed, full window canvas)\naction sprites, falling rocks, dust, red flash, ambient particles" as L7
+rectangle "6  Area title card (1.5 s) / HUD / Game over" as L6
+rectangle "5  Telegraph layer: cave-in warnings ABOVE the darkness (fairness)" as L5
+rectangle "4  LightingLayer canvas\ndarkness 0.94, lamp circle (eased server radius), memory glimmer, torch glow" as L4
+rectangle "3  Hero (CharacterSprite: smooth-scaled HD frames, dash afterimages)" as L3
+rectangle "2  Entities: gems, pickups, sentinels (CSS transition 90 ms), echo eyes" as L2
+rectangle "1  Tiles: 64 px HD PNG per cell from ThemeProfile + torches/braziers (atlas sprites)" as L1
+L7 -[hidden]down- L6
+L6 -[hidden]down- L5
+L5 -[hidden]down- L4
+L4 -[hidden]down- L3
+L3 -[hidden]down- L2
+L2 -[hidden]down- L1
+note right of L1 : Camera: 15x11 tile viewport, hero dead zone,\nfacing lead, 90 ms ease, shake. One rAF loop.
+@enduml

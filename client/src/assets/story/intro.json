@@ -1,0 +1,18 @@
+{
+  "id": "intro", "version": 1,
+  "panels": [
+    { "id": "city",    "ms": 7000, "text": ["Alexandria. A night like any other.", "The Pharos burns. The Library is awake with a thousand lamps."],
+      "layers": ["sky_night", "skyline_silhouette", "pharos_beam", "library_glow"], "camera": { "from": [0, 0, 1.0], "to": [0, -20, 1.08] }, "sfx": "city_night" },
+    { "id": "tremor",  "ms": 5000, "text": ["Then, the ground remembered it was only sand."],
+      "layers": ["skyline_silhouette", "cracks"], "fx": ["shake:6", "rocks"], "sfx": "rumble" },
+    { "id": "fall",    "ms": 8000, "text": ["The Library, a temple of marble, a gallery of gods…", "…all of it fell into the catacombs below, layer upon layer."],
+      "layers": ["strata_pharaonic", "strata_greek", "strata_library"], "camera": { "from": [0, 0, 1.0], "to": [0, 120, 1.0] }, "sfx": "collapse" },
+    { "id": "rifts",   "ms": 6000, "text": ["The fall tore the air. Doors between ages opened.", "The old Sentinels woke to guard what remained."],
+      "layers": ["portal_swirl", "sentinel_eyes"], "sfx": "rift_open" },
+    { "id": "explorer","ms": 7000, "text": ["One explorer. One lamp. One rope.", "And a Rift Gun that feeds on lost knowledge."],
+      "layers": ["rope_descent", "hero_lantern"], "sfx": "lantern" },
+    { "id": "exit",    "ms": 5000, "text": ["Somewhere in the dark, there is a way out."],
+      "layers": ["compass_needle", "exit_light"], "sfx": "compass", "end": true }
+  ],
+  "epilogue_after_first_win": { "text": ["In 1900, a donkey fell through a hole in the ground", "and found all of this again."] }
+}

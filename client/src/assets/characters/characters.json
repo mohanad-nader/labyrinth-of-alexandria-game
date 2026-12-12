@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "default": "smasher",
+  "roster": [
+    { "id": "smasher", "path": "smasher/character.json" }
+  ]
+}

@@ -1,0 +1,27 @@
+export interface CharacterAnimation {
+  frames: string[];          // paths relative to the character folder, e.g. "frames/walk_down_0.png"
+  fps: number;
+  loop: boolean;
+}
+
+/** One folder + one manifest = one playable character (Part 17.3). Cosmetic only: never sent to the server. */
+export interface CharacterManifest {
+  id: string;
+  name: string;
+  author: string;
+  frameSize: [number, number];
+  anchor: 'bottom-center';
+  displayHeightTiles: number;
+  animations: Record<string, CharacterAnimation>;
+  fallbacks: Record<string, string>;
+  /** optional [fx, fy] fractions of the frame where the animated lantern_flame sprite is drawn */
+  lantern?: [number, number];
+}
+
+export interface ResolvedAnimation {
+  frames: string[];          // absolute asset URLs
+  fps: number;
+  loop: boolean;
+  mirror: boolean;           // draw flipped horizontally (left <-> right reuse)
+  resolvedName: string;      // which animation actually supplied the frames
+}

@@ -1,0 +1,12 @@
+.compass-card { display: flex; flex-direction: column; align-items: center; padding: 14px; background: var(--bg-panel); border: 1px solid rgba(212, 175, 55, 0.35); border-radius: 12px; }
+.compass-title { font-family: 'Cinzel', serif; color: var(--gold); font-size: 0.9rem; margin-bottom: 10px; }
+.compass-dial { position: relative; width: 112px; height: 112px; border-radius: 50%; background: radial-gradient(circle, #28211b 0%, #120e14 80%); border: 3px solid var(--gold); box-shadow: 0 0 18px rgba(212, 175, 55, 0.25), inset 0 0 12px rgba(0, 0, 0, 0.8); }
+.cardinal { position: absolute; font-size: 0.65rem; font-weight: 700; color: var(--gold-bright); }
+.north { top: 4px; left: 50%; transform: translateX(-50%); }
+.south { bottom: 4px; left: 50%; transform: translateX(-50%); }
+.east  { right: 6px; top: 50%; transform: translateY(-50%); }
+.west  { left: 6px; top: 50%; transform: translateY(-50%); }
+.needle-wrapper { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+.needle { width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 42px solid var(--gold-bright); transform: translateY(-16px); filter: drop-shadow(0 0 6px rgba(243, 207, 106, 0.7)); }
+.center-pin { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--gold); top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.compass-readout { margin-top: 8px; font-size: 0.85rem; color: var(--gold-bright); }

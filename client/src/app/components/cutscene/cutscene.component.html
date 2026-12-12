@@ -1,0 +1,13 @@
+<div class="scene" (click)="advance()" role="region" aria-label="Story introduction">
+  <canvas #canvas width="960" height="540" aria-hidden="true"></canvas>
+  <div class="fade" [class.on]="fading"></div>
+
+  @if (panel; as p) {
+    <div class="caption" aria-live="polite">
+      <p>{{ shown }}<span class="caret" [class.blink]="shown.length >= fullText.length">▌</span></p>
+    </div>
+    <div class="progress"><i *ngFor="let q of script!.panels; let i = index" [class.on]="i <= index"></i></div>
+  }
+  <button type="button" class="skip" (click)="skip(); $event.stopPropagation()">Skip ⏭</button>
+  <div class="tip">Click · Space · Enter: next &nbsp;|&nbsp; hold Esc: skip</div>
+</div>

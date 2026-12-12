@@ -1,0 +1,315 @@
+[
+  {
+    "type": "GameStarted",
+    "payload": {
+      "levelId": "EASY",
+      "heroPosition": {
+        "x": 1,
+        "y": 1
+      },
+      "lives": 3,
+      "compassBearing": 90.0,
+      "compassDirection": "E"
+    }
+  },
+  {
+    "type": "HeroStatus",
+    "payload": {
+      "soul": 0,
+      "maxSoul": 6,
+      "riftCharges": 1,
+      "riftMax": 3,
+      "lampRadius": 3,
+      "pickaxeCharges": 0,
+      "dashCooldown": 0,
+      "parryCooldown": 0,
+      "facing": "RIGHT",
+      "effects": []
+    }
+  },
+  {
+    "type": "HeroMoved",
+    "payload": {
+      "from": {
+        "x": 1,
+        "y": 1
+      },
+      "to": {
+        "x": 2,
+        "y": 1
+      },
+      "direction": "RIGHT",
+      "compassBearing": 90.0,
+      "compassDirection": "E"
+    }
+  },
+  {
+    "type": "EnemyMoved",
+    "payload": {
+      "enemyId": "enemy-1",
+      "from": {
+        "x": 9,
+        "y": 5
+      },
+      "to": {
+        "x": 8,
+        "y": 5
+      }
+    }
+  },
+  {
+    "type": "HeroStatus",
+    "payload": {
+      "soul": 0,
+      "maxSoul": 6,
+      "riftCharges": 1,
+      "riftMax": 3,
+      "lampRadius": 3,
+      "pickaxeCharges": 0,
+      "dashCooldown": 0,
+      "parryCooldown": 0,
+      "facing": "RIGHT",
+      "effects": []
+    }
+  },
+  {
+    "type": "TurnCompleted",
+    "payload": {
+      "turnNumber": 1,
+      "status": "IN_PROGRESS",
+      "compassBearing": 90.0,
+      "compassDirection": "E"
+    }
+  },
+  {
+    "type": "HeroMoved",
+    "payload": {
+      "from": {
+        "x": 2,
+        "y": 1
+      },
+      "to": {
+        "x": 3,
+        "y": 1
+      },
+      "direction": "RIGHT",
+      "compassBearing": 90.0,
+      "compassDirection": "E"
+    }
+  },
+  {
+    "type": "GemCollected",
+    "payload": {
+      "position": {
+        "x": 3,
+        "y": 1
+      },
+      "currentLives": 3,
+      "totalGems": 1
+    }
+  },
+  {
+    "type": "ArtifactCharged",
+    "payload": {
+      "charges": 2,
+      "max": 3,
+      "gemPos": {
+        "x": 3,
+        "y": 1
+      }
+    }
+  },
+  {
+    "type": "TurnCompleted",
+    "payload": {
+      "turnNumber": 2,
+      "status": "IN_PROGRESS",
+      "compassBearing": 90.0,
+      "compassDirection": "E"
+    }
+  },
+  {
+    "type": "Dashed",
+    "payload": {
+      "from": {
+        "x": 3,
+        "y": 1
+      },
+      "to": {
+        "x": 5,
+        "y": 1
+      },
+      "over": {
+        "x": 4,
+        "y": 1
+      },
+      "slain": []
+    }
+  },
+  {
+    "type": "PickupSpawned",
+    "payload": {
+      "kind": "ANKH",
+      "pos": {
+        "x": 7,
+        "y": 3
+      }
+    }
+  },
+  {
+    "type": "TurnCompleted",
+    "payload": {
+      "turnNumber": 3,
+      "status": "IN_PROGRESS",
+      "compassBearing": 90.0,
+      "compassDirection": "E"
+    }
+  },
+  {
+    "type": "ParryStance",
+    "payload": {}
+  },
+  {
+    "type": "Parried",
+    "payload": {
+      "enemyId": "enemy-1",
+      "from": {
+        "x": 6,
+        "y": 1
+      },
+      "to": {
+        "x": 7,
+        "y": 1
+      },
+      "turns": 2
+    }
+  },
+  {
+    "type": "TurnCompleted",
+    "payload": {
+      "turnNumber": 4,
+      "status": "IN_PROGRESS",
+      "compassBearing": 90.0,
+      "compassDirection": "E"
+    }
+  },
+  {
+    "type": "Struck",
+    "payload": {
+      "from": {
+        "x": 5,
+        "y": 1
+      },
+      "target": {
+        "x": 6,
+        "y": 1
+      },
+      "result": "WHIFF"
+    }
+  },
+  {
+    "type": "CaveInWarned",
+    "payload": {
+      "cells": [
+        {
+          "x": 5,
+          "y": 2
+        },
+        {
+          "x": 6,
+          "y": 2
+        },
+        {
+          "x": 4,
+          "y": 2
+        }
+      ],
+      "turnsLeft": 2
+    }
+  },
+  {
+    "type": "TurnCompleted",
+    "payload": {
+      "turnNumber": 5,
+      "status": "IN_PROGRESS",
+      "compassBearing": 90.0,
+      "compassDirection": "E"
+    }
+  },
+  {
+    "type": "RiftFired",
+    "payload": {
+      "from": {
+        "x": 5,
+        "y": 1
+      },
+      "path": [
+        {
+          "x": 6,
+          "y": 1
+        },
+        {
+          "x": 7,
+          "y": 1
+        },
+        {
+          "x": 8,
+          "y": 1
+        }
+      ],
+      "impact": {
+        "x": 8,
+        "y": 1
+      },
+      "result": "BANISHED",
+      "enemyId": "enemy-1",
+      "dest": {
+        "x": 12,
+        "y": 9
+      }
+    }
+  },
+  {
+    "type": "CaveInStruck",
+    "payload": {
+      "cells": [
+        {
+          "x": 5,
+          "y": 2
+        },
+        {
+          "x": 6,
+          "y": 2
+        },
+        {
+          "x": 4,
+          "y": 2
+        }
+      ],
+      "rubble": [
+        {
+          "x": 6,
+          "y": 2
+        }
+      ],
+      "crushedHero": false,
+      "dust": true
+    }
+  },
+  {
+    "type": "EffectApplied",
+    "payload": {
+      "id": "LAMP_GUTTER",
+      "turns": 6
+    }
+  },
+  {
+    "type": "TurnCompleted",
+    "payload": {
+      "turnNumber": 6,
+      "status": "IN_PROGRESS",
+      "compassBearing": 90.0,
+      "compassDirection": "E"
+    }
+  }
+]

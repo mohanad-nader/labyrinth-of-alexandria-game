@@ -1,0 +1,44 @@
+.hud-panel { display: flex; flex-direction: column; gap: 12px; }
+.stats-card, .controls-card, .chronicle-card { background: var(--bg-panel); border: 1px solid rgba(212, 175, 55, 0.25); border-radius: 12px; padding: 12px 14px; }
+.stat-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); gap: 8px; }
+.stat-row:last-child { border-bottom: none; }
+.label { color: var(--text-muted); font-size: 0.85rem; }
+.hearts, .orbs { display: inline-flex; gap: 2px; }
+.ico { display: inline-block; width: 32px; height: 32px; position: relative; }
+.ico .spr { position: absolute; left: 0; top: 0; }
+.gem-val { color: var(--gem-lapis); font-weight: 600; }
+.ready { color: var(--exit-emerald); }
+.badge { background: rgba(212, 175, 55, 0.16); color: var(--gold-bright); padding: 2px 8px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; }
+
+.gun-wrap { display: inline-flex; align-items: center; gap: 8px; }
+.gun { display: inline-block; width: 48px; height: 48px; position: relative; border-radius: 8px; transition: box-shadow 0.2s; }
+.gun .spr { position: absolute; left: 0; top: 0; }
+.gun.charged { box-shadow: 0 0 10px rgba(46, 168, 224, 0.35); }
+.gun.pulse { animation: gunPulse 0.45s ease-out; }
+@keyframes gunPulse { 0% { box-shadow: 0 0 0 0 rgba(168, 230, 255, 0.9); transform: scale(1); } 40% { box-shadow: 0 0 22px 8px rgba(46, 168, 224, 0.8); transform: scale(1.18); } 100% { box-shadow: 0 0 10px rgba(46, 168, 224, 0.35); transform: scale(1); } }
+.pips { display: inline-flex; gap: 4px; }
+.pip { width: 10px; height: 10px; border-radius: 50%; border: 1px solid #3a3045; background: #1e1a26; display: inline-block; }
+.pip.lapis.on { background: var(--gem-lapis); border-color: #a8e6ff; box-shadow: 0 0 6px var(--gem-lapis); }
+
+.chips { display: inline-flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.chip { font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2); background: #241f2d; }
+.chip.buff { border-color: #d4af37; color: #f3cf6a; box-shadow: 0 0 8px rgba(212, 175, 55, 0.3); }
+.chip.debuff { border-color: #9d94a6; color: #c9c0d3; }
+
+.dpad { display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 40px); gap: 6px; justify-content: center; margin-bottom: 10px; }
+.dpad-btn { background: var(--wall-stone); color: var(--text-sand); border: 1px solid rgba(212, 175, 55, 0.35); border-radius: 8px; font-size: 1.1rem; cursor: pointer; }
+.dpad-btn:hover { background: var(--wall-bevel); border-color: var(--gold); }
+.up { grid-column: 2; grid-row: 1; } .left { grid-column: 1; grid-row: 2; } .down { grid-column: 2; grid-row: 2; } .right { grid-column: 3; grid-row: 2; }
+
+.action-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+.act-btn { background: #2a2433; color: var(--text-sand); border: 1px solid rgba(212, 175, 55, 0.35); border-radius: 8px; padding: 9px 4px; font-size: 0.78rem; cursor: pointer; min-height: 44px; }
+.act-btn.lapis { border-color: #2ea8e0; }
+.act-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.act-btn:not(:disabled):hover { background: var(--wall-bevel); }
+
+.utility-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.util-btn { background: #241f2d; color: var(--text-sand); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px; padding: 6px 10px; font-size: 0.78rem; cursor: pointer; }
+.warning-banner { background: rgba(217, 56, 58, 0.18); border: 1px solid var(--enemy-crimson); color: #ffb4b4; padding: 8px 12px; border-radius: 8px; font-size: 0.82rem; }
+.chronicle-title { font-family: 'Cinzel', serif; color: var(--gold); font-size: 0.85rem; margin-bottom: 6px; }
+.chronicle-list { list-style: none; padding: 0; margin: 0; max-height: 150px; overflow-y: auto; font-size: 0.78rem; display: flex; flex-direction: column; gap: 4px; }
+.entry-danger { color: #ff8a8a; } .entry-gem { color: #7cd4ff; } .entry-portal { color: #d59bf6; } .entry-win { color: #82e0aa; font-weight: 600; } .entry-depths { color: #f3cf6a; }

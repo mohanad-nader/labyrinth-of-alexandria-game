@@ -1,0 +1,79 @@
+@if (loadError$ | async; as errorMsg) {
+  <div class="error-box" role="alert">
+    <p>{{ errorMsg }}</p>
+    <button type="button" (click)="backToMenu()">Return to Entry</button>
+  </div>
+}
+
+@if (state; as s) {
+  <div class="board-layout" [ngClass]="'fx-' + (flashEffect$ | async)" [style.--accent]="profile.accent">
+    <section class="maze-frame">
+      <div class="maze-header">
+        <h2>{{ s.maze.name }}</h2>
+        <span class="hint">Move: arrows / WASD · Shift+dir Dash · J Strike · K Parry · H Focus · L Rift Gun · F fog · R restart</span>
+      </div>
+
+      <div class="viewport-frame" #frame [style.width.px]="camera.viewWidthPx * scale" [style.height.px]="camera.viewHeightPx * scale">
+        <div class="stage" #stage
+             [class.hitstop]="hitstop" [class.desat]="desat"
+             [style.width.px]="camera.viewWidthPx" [style.height.px]="camera.viewHeightPx"
+             [style.transform]="'scale(' + scale + ')'">
+
+          <div class="world" #world>
+            @for (t of tiles; track t.i) {
+              <div [class]="tileCls(t)" [style.left.px]="t.x * 64" [style.top.px]="t.y * 64"
+                   [style.background-image]="t.bg" role="img" [attr.aria-label]="t.vis === 'hidden' ? 'Unexplored' : t.label">
+                @if (t.torch) { <div class="spr torch" [style]="t.torch"></div> }
+                @if (t.brazier) { <div class="spr" [style]="t.brazier"></div> }
+              </div>
+            }
+
+            @for (g of gems; track g.key) {
+              <div class="ent" [style]="entStyle(g)" [title]="g.title"><div class="spr off3" [style]="g.style"></div></div>
+            }
+            @for (p of pickups; track p.key) {
+              <div class="ent" [style]="entStyle(p)" [title]="p.title"><div class="spr off3" [style]="p.style"></div></div>
+            }
+            @for (e of enemies; track e.key) {
+              <div class="ent enemy" [ngClass]="e.cls" [class.flash]="isFlashing(e.key)" [style]="entStyle(e)" [title]="e.title"><div class="spr" [style]="e.style"></div></div>
+            }
+            @for (e of echoes; track e.key) {
+              <div class="ent echo" [style]="entStyle(e)" [title]="e.title">••</div>
+            }
+
+            <app-character-sprite [facing]="facing"></app-character-sprite>
+          </div>
+
+          <app-lighting-layer [state]="s" [theme]="profile.id" [torches]="torches"
+                              [width]="camera.viewWidthPx" [height]="camera.viewHeightPx"></app-lighting-layer>
+
+          <!-- cave-in warnings stay ABOVE the darkness: a warning is never a secret (fairness) -->
+          <div class="world top" #worldTop>
+            @for (h of telegraphs; track h.key) {
+              <div class="ent" [style]="entStyle(h)" [title]="h.title"><div class="spr" [style]="h.style"></div></div>
+            }
+          </div>
+
+          @if (titleVisible) {
+            <div class="title-card" aria-live="polite">
+              <div class="t1">{{ s.maze.name }}</div>
+              <div class="t2">{{ profile.lore }}</div>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="legend">
+        <span><strong class="l-enemy">☠</strong> Sentinel</span>
+        <span><strong class="l-gem">◆</strong> Gem (+1♥, charges Rift Gun)</span>
+        <span><strong class="l-well">◎</strong> Well (-1♥)</span>
+        <span><strong class="l-loop">◈</strong> Loophole</span>
+        <span><strong class="l-exit">⚑</strong> Exit</span>
+        <span><strong class="l-crack">▒</strong> Cracked wall (needs pickaxe)</span>
+      </div>
+    </section>
+
+    <app-hud></app-hud>
+    @if (s.status !== 'IN_PROGRESS') { <app-game-over [state]="s"></app-game-over> }
+  </div>
+}

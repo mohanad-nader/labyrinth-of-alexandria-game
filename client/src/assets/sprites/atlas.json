@@ -1,0 +1,271 @@
+{
+  "tile": 16,
+  "sheetWidth": 64,
+  "sheetHeight": 704,
+  "anims": {
+    "wall": {
+      "row": 0,
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "wall_cracked": {
+      "row": 1,
+      "frames": 2,
+      "fps": 3,
+      "loop": true
+    },
+    "rubble": {
+      "row": 2,
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "floor": {
+      "row": 3,
+      "frames": 4,
+      "fps": 0,
+      "loop": true
+    },
+    "entrance": {
+      "row": 4,
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "exit": {
+      "row": 5,
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "well": {
+      "row": 6,
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "loophole": {
+      "row": 7,
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "hero_down": {
+      "row": 8,
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    "hero_side": {
+      "row": 9,
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    "hero_up": {
+      "row": 10,
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    "hero_hurt": {
+      "row": 11,
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "hero_dash": {
+      "row": 12,
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "guardian": {
+      "row": 13,
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    "guardian_stunned": {
+      "row": 14,
+      "frames": 2,
+      "fps": 4,
+      "loop": true
+    },
+    "shade": {
+      "row": 15,
+      "frames": 2,
+      "fps": 3,
+      "loop": true
+    },
+    "gem": {
+      "row": 16,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "pickaxe": {
+      "row": 17,
+      "frames": 2,
+      "fps": 3,
+      "loop": true
+    },
+    "ankh": {
+      "row": 18,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "torch": {
+      "row": 19,
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "brazier": {
+      "row": 20,
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "lantern_flame": {
+      "row": 21,
+      "frames": 3,
+      "fps": 8,
+      "loop": true
+    },
+    "slash": {
+      "row": 22,
+      "frames": 3,
+      "fps": 24,
+      "loop": false
+    },
+    "parry_ring": {
+      "row": 23,
+      "frames": 3,
+      "fps": 16,
+      "loop": false
+    },
+    "dash_trail": {
+      "row": 24,
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "dust_puff": {
+      "row": 25,
+      "frames": 4,
+      "fps": 12,
+      "loop": false
+    },
+    "rock": {
+      "row": 26,
+      "frames": 3,
+      "fps": 0,
+      "loop": true
+    },
+    "telegraph": {
+      "row": 27,
+      "frames": 2,
+      "fps": 4,
+      "loop": true
+    },
+    "soul_orb": {
+      "row": 28,
+      "frames": 2,
+      "fps": 0,
+      "loop": true
+    },
+    "heart": {
+      "row": 29,
+      "frames": 2,
+      "fps": 0,
+      "loop": true
+    },
+    "spark": {
+      "row": 30,
+      "frames": 3,
+      "fps": 10,
+      "loop": false
+    },
+    "rift_gun": {
+      "row": 31,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "rift_gun_empty": {
+      "row": 32,
+      "frames": 1,
+      "fps": 0,
+      "loop": true
+    },
+    "rift_bolt": {
+      "row": 33,
+      "frames": 4,
+      "fps": 12,
+      "loop": true
+    },
+    "rift_impact": {
+      "row": 34,
+      "frames": 3,
+      "fps": 16,
+      "loop": false
+    },
+    "wall_pharaonic": {
+      "row": 35,
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "wall_pharaonic_decor": {
+      "row": 36,
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "floor_pharaonic": {
+      "row": 37,
+      "frames": 4,
+      "fps": 0,
+      "loop": true
+    },
+    "wall_greek": {
+      "row": 38,
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "wall_greek_decor": {
+      "row": 39,
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "floor_greek": {
+      "row": 40,
+      "frames": 4,
+      "fps": 0,
+      "loop": true
+    },
+    "wall_library": {
+      "row": 41,
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "wall_library_decor": {
+      "row": 42,
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "floor_library": {
+      "row": 43,
+      "frames": 4,
+      "fps": 0,
+      "loop": true
+    }
+  }
+}

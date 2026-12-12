@@ -1,0 +1,6 @@
+node_modules/
+dist/
+coverage/
+out-tsc/
+.angular/
+src/test-assets/golden/depths-42.json.synced

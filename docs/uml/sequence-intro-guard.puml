@@ -1,0 +1,47 @@
+@startuml sequence-intro-guard
+title First-run intro: guard, cutscene and the "seen" flag (client only; the server never knows)
+skinparam shadowing false
+skinparam note {
+  BackgroundColor #2a2433
+  BorderColor #9d94a6
+  FontColor #efe6d5
+}
+skinparam backgroundColor #0d0b10
+skinparam sequence {
+  ParticipantBackgroundColor #1e1a26
+  ParticipantBorderColor #d4af37
+  ActorBorderColor #d4af37
+  LifeLineBorderColor #9d94a6
+  ArrowColor #efe6d5
+}
+skinparam defaultFontColor #efe6d5
+
+actor Player
+participant MainMenu
+participant Router
+participant introGuard
+participant StoryService as Story
+participant Cutscene
+
+Player -> MainMenu : Descend into the catacombs
+MainMenu -> Router : navigate /game/:id
+Router -> introGuard : canActivate
+alt ?intro=skip OR hasSeen(intro, v1)
+  introGuard --> Router : true
+  Router --> Player : game board
+else first run
+  introGuard --> Router : UrlTree /story/intro?next=/game/:id
+  Router -> Cutscene
+  loop 6 panels (~45 s)
+    Cutscene -> Cutscene : draw named layers, typewriter text
+    Player -> Cutscene : click / Space / Enter (finish text, then next)
+  end
+  alt finished OR Skip OR hold Esc
+    Cutscene -> Story : markSeen(intro, v1)
+    Cutscene -> Router : navigateByUrl(next)
+  else opened with ?replay=1 (menu button)
+    Cutscene -> Router : navigate / (flag untouched)
+  end
+end
+note over Story : localStorage key labyrinth.story.intro.seen.v1\nBump INTRO_VERSION to show it again to everyone.\nStorage errors (private mode) just mean it replays next time.
+@enduml

@@ -1,0 +1,14 @@
+<div class="compass-card">
+  <div class="compass-title">Brass Compass</div>
+  <div class="compass-dial" role="img" aria-label="Compass pointing toward the nearest exit">
+    <span class="cardinal north">N</span>
+    <span class="cardinal east">E</span>
+    <span class="cardinal south">S</span>
+    <span class="cardinal west">W</span>
+    <div class="needle-wrapper" [style.transform]="'rotate(' + bearing + 'deg)'">
+      <div class="needle"></div>
+    </div>
+    <div class="center-pin"></div>
+  </div>
+  <div class="compass-readout mono">{{ directionLabel }} · {{ bearing.toFixed(0) }}°</div>
+</div>

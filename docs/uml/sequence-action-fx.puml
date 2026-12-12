@@ -1,0 +1,47 @@
+@startuml sequence-action-fx
+title One action: key press to pixels (Strike that hits a sentinel, with a second key mashed meanwhile)
+skinparam shadowing false
+skinparam note {
+  BackgroundColor #2a2433
+  BorderColor #9d94a6
+  FontColor #efe6d5
+}
+skinparam backgroundColor #0d0b10
+skinparam sequence {
+  ParticipantBackgroundColor #1e1a26
+  ParticipantBorderColor #d4af37
+  ActorBorderColor #d4af37
+  LifeLineBorderColor #9d94a6
+  ArrowColor #efe6d5
+}
+skinparam defaultFontColor #efe6d5
+skinparam sequenceGroupBodyBackgroundColor #17141d
+
+actor Player
+participant KeyboardService as KB
+participant GameStateService as GS
+participant "Server\n(/actions)" as SRV
+participant HudService as HUD
+participant FxTimelineService as FX
+participant "Board / Overlay /\nCharacterSprite" as VIEW
+
+Player -> KB : press J
+KB -> GS : act({type:STRIKE})
+GS -> SRV : POST /actions {STRIKE}
+SRV --> GS : GameState + events [Struck(result=ENEMY), EnemyMoved, TurnCompleted]
+GS -> GS : applyState(): state renders AT ONCE
+GS -> HUD : processTurnEvents (chronicle, sound)
+GS -> FX : play(events)
+activate FX
+FX -> VIEW : heroAnim(strike 240 ms)\nspawn(slash, rot=facing)\nhitStop(70)  shake(3, 90)\nenemyFlash(id)
+note right of FX : Struck handler returns 70 ms.\nBudget left: 280 - 70 = 210
+Player -> KB : press ArrowRight  (during the 70 ms wait)
+KB -> GS : act({type:MOVE, RIGHT})
+GS -> GS : busy -> queued = MOVE (replaces any older one)
+GS -> FX : skip()
+FX --> GS : play() resolves early
+deactivate FX
+GS -> GS : drain(): busy=false, send queued
+GS -> SRV : POST /actions {MOVE RIGHT}
+note over GS, SRV : An illegal action returns 400 and costs no turn.\nThe buffer is cleared and the banner shows the server message.
+@enduml

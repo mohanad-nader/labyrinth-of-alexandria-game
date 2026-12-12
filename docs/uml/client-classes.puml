@@ -1,0 +1,142 @@
+@startuml client-classes
+title Client (WP-4): services, FX and rendering. Presentation only, no game rules
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #1e1a26
+  BorderColor #d4af37
+  FontColor #efe6d5
+  ArrowColor #9d94a6
+}
+skinparam note {
+  BackgroundColor #2a2433
+  BorderColor #9d94a6
+  FontColor #efe6d5
+}
+skinparam backgroundColor #0d0b10
+skinparam defaultFontColor #efe6d5
+
+package "State and input" {
+  class GameStateService {
+    -busy: boolean
+    -queued: ActionSpec | null
+    +act(spec: ActionSpec)
+    +move(direction)
+    +startGame(req): Observable
+    +restart()
+    -applyState(state)
+  }
+  class KeyboardService {
+    +actionFor(e): ActionSpec | null
+    +startListening(): Subscription
+  }
+  class GameApiService {
+    +act(id, spec)
+    +makeMove(id, dir)
+    +createGame(req)
+  }
+  class HudService {
+    +processTurnEvents(events, turn)
+    +showRejected(msg)
+    +chronicle: Observable
+  }
+}
+
+package "FX (performs events, decides nothing)" {
+  class FxTimelineService {
+    +shake$ / hitStop$ / spawn$ / overlay$
+    +heroAnim$ / enemyFlash$ / gunPulse$
+    +frozen: boolean
+    +play(events): Promise<void>
+    +skip()
+    +isCovered(type): boolean
+    -handlers: Record<type, Handler>
+  }
+  class CameraService {
+    +x, y, heroX, heroY
+    +setHero(x, y, facing)
+    +update(dtMs)
+    +addShake(amp, ms)
+    +toView(tx, ty)
+  }
+  class FxOverlayComponent <<full-window canvas>>
+  class LightingLayerComponent <<canvas>> {
+    +radius: number  (eased to the SERVER value)
+  }
+}
+
+package "Art" {
+  class SpriteService {
+    +style(key, opts): CSS
+    +frameAt(key, ms): number
+    +draw(ctx, key, frame, x, y)
+  }
+  class ThemeService {
+    +spriteFor(theme, cell, x, y): URL
+    +torchHere(cells, x, y)
+    +tint(theme)
+  }
+  class CharacterService {
+    +roster()
+    +resolve(manifest, anim): ResolvedAnimation
+    +select(id)
+  }
+  class ThemeProfile <<data>> {
+    tiles, tint, accent
+    particles, debris, audio, lore
+  }
+}
+
+package "Story" {
+  class StoryService {
+    +hasSeen(id, v) / markSeen(id, v)
+    +loadScript(id)
+  }
+  class "introGuard" as Guard <<CanActivateFn>>
+  class CutsceneComponent
+  class "LAYERS" as Layers <<named layer functions>>
+}
+
+package "Screens" {
+  class GameBoardComponent
+  class HudComponent
+  class CharacterSpriteComponent
+  class MainMenuComponent
+  class CharacterSelectComponent
+  class GameOverComponent
+}
+
+KeyboardService --> GameStateService : act(spec)
+HudComponent --> GameStateService : act(spec) (touch buttons)
+GameStateService --> GameApiService : POST /actions
+GameStateService --> FxTimelineService : play(events) / skip()
+GameStateService --> HudService : processTurnEvents
+FxTimelineService --> CameraService : hero tile
+FxTimelineService ..> FxOverlayComponent : spawn$, overlay$
+FxTimelineService ..> CharacterSpriteComponent : heroAnim$
+GameBoardComponent --> CameraService : drives update()
+GameBoardComponent --> ThemeService
+GameBoardComponent *-- LightingLayerComponent
+GameBoardComponent *-- CharacterSpriteComponent
+GameBoardComponent *-- HudComponent
+GameBoardComponent *-- GameOverComponent
+FxOverlayComponent --> SpriteService
+FxOverlayComponent --> CameraService
+LightingLayerComponent --> CameraService
+CharacterSpriteComponent --> CharacterService
+ThemeService --> ThemeProfile
+MainMenuComponent *-- CharacterSelectComponent
+CharacterSelectComponent --> CharacterService
+Guard --> StoryService
+CutsceneComponent --> StoryService
+CutsceneComponent --> Layers
+GameOverComponent --> StoryService : epilogue flag
+
+note right of FxTimelineService
+  Law 1: the server decides outcomes.
+  Law 2: input is never locked (skip()).
+  Law 3: a normal turn waits <= 280 ms.
+  fx-coverage.spec fails CI if a server event
+  has no handler and is not in NO_FX_NEEDED.
+end note
+@enduml
