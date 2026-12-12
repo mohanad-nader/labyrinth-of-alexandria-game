@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Compass.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.model</a> &gt; <span class="el_source">Compass.java</span></div><h1>Compass.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.model;
+
+import java.util.List;
+
+/**
+ * Domain service/helper representing the explorer's small brass compass.
+ * Computes path-aware bearing toward the nearest reachable exit (falling back to
+ * straight-line bearing if already on the exit or if no path exists).
+ */
+public final class Compass {
+
+<span class="fc" id="L12">    private static final String[] CARDINALS = {&quot;N&quot;, &quot;NE&quot;, &quot;E&quot;, &quot;SE&quot;, &quot;S&quot;, &quot;SW&quot;, &quot;W&quot;, &quot;NW&quot;};</span>
+
+    private Compass() {
+    }
+
+    /**
+     * Computes the compass bearing in degrees from the hero's position toward the nearest exit.
+     * Uses path-aware BFS so the arrow guides the explorer around walls rather than pointing
+     * blindly into solid stone: it aims at the first step of the shortest path. If no exit is
+     * reachable it falls back to the straight-line bearing to the closest exit by Manhattan distance.
+     *
+     * @param maze         current labyrinth
+     * @param heroPosition hero's current coordinate
+     * @return bearing in {@code [0.0, 360.0)} where 0 = North and 90 = East; 0.0 if either
+     *         argument is null, the maze has no exits, or the hero already stands on an exit
+     */
+    public static double computeNearestExitBearing(Maze maze, Position heroPosition) {
+<span class="fc bfc" id="L29" title="All 6 branches covered.">        if (maze == null || heroPosition == null || maze.getExits().isEmpty()) {</span>
+<span class="fc" id="L30">            return 0.0;</span>
+        }
+
+<span class="fc" id="L33">        List&lt;Position&gt; bestPath = null;</span>
+<span class="fc" id="L34">        Position fallbackTarget = maze.getExits().get(0);</span>
+<span class="fc" id="L35">        int bestManhattan = Integer.MAX_VALUE;</span>
+
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        for (Position exit : maze.getExits()) {</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">            if (heroPosition.equals(exit)) {</span>
+<span class="fc" id="L39">                return 0.0;</span>
+            }
+<span class="fc" id="L41">            int manhattan = heroPosition.manhattanDistance(exit);</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">            if (manhattan &lt; bestManhattan) {</span>
+<span class="fc" id="L43">                bestManhattan = manhattan;</span>
+<span class="fc" id="L44">                fallbackTarget = exit;</span>
+            }
+<span class="fc" id="L46">            List&lt;Position&gt; path = maze.findShortestPathForHero(heroPosition, exit);</span>
+<span class="fc bfc" id="L47" title="All 6 branches covered.">            if (!path.isEmpty() &amp;&amp; (bestPath == null || path.size() &lt; bestPath.size())) {</span>
+<span class="fc" id="L48">                bestPath = path;</span>
+            }
+<span class="fc" id="L50">        }</span>
+
+<span class="pc bpc" id="L52" title="1 of 4 branches missed.">        Position aimTarget = (bestPath != null &amp;&amp; !bestPath.isEmpty())</span>
+<span class="fc" id="L53">                ? bestPath.get(0)</span>
+<span class="fc" id="L54">                : fallbackTarget;</span>
+<span class="fc" id="L55">        return heroPosition.bearingTo(aimTarget);</span>
+    }
+
+    /**
+     * Converts a continuous bearing angle in degrees into an 8-point cardinal label.
+     * Each label covers a 45-degree sector centred on its direction (N covers 337.5 to 22.5).
+     *
+     * @param bearing angle in degrees; values outside {@code [0.0, 360.0)} are normalised
+     * @return one of &quot;N&quot;, &quot;NE&quot;, &quot;E&quot;, &quot;SE&quot;, &quot;S&quot;, &quot;SW&quot;, &quot;W&quot;, &quot;NW&quot;
+     */
+    public static String bearingToCardinal(double bearing) {
+<span class="fc" id="L66">        double normalized = ((bearing % 360.0) + 360.0) % 360.0;</span>
+<span class="fc" id="L67">        int index = (int) Math.round(normalized / 45.0) % 8;</span>
+<span class="fc" id="L68">        return CARDINALS[index];</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

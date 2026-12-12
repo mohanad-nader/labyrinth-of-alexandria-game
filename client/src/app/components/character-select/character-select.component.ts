@@ -4,7 +4,7 @@ import { Subscription } from 'rxjs';
 import { CharacterManifest } from '../../models/character.model';
 import { CharacterService } from '../../services/character.service';
 
-/** Carousel of roster cards: idle_down looping, walk preview on hover, name + author. Saves with CharacterService.select(). */
+/** Hero slots: idle_down portrait, walk preview on hover, name + author as tooltip. Saves with CharacterService.select(). */
 @Component({
   selector: 'app-character-select',
   standalone: true,
@@ -12,28 +12,37 @@ import { CharacterService } from '../../services/character.service';
   template: `
     <div class="roster" role="radiogroup" aria-label="Choose your explorer">
       @for (c of roster; track c.id) {
-        <button type="button" class="card" role="radio" [attr.aria-checked]="selected === c.id" [class.selected]="selected === c.id"
+        <button type="button" class="slot" role="radio" [attr.aria-checked]="selected === c.id" [class.selected]="selected === c.id"
+                [title]="c.name + ' — ' + c.author" [attr.aria-label]="c.name"
                 (click)="pick(c)" (mouseenter)="hover(c, true)" (mouseleave)="hover(c, false)" (focus)="hover(c, true)" (blur)="hover(c, false)">
-          <span class="portrait"><img [src]="frameSrc(c)" [alt]="c.name" /></span>
-          <strong>{{ c.name }}</strong>
-          <small>by {{ c.author }}</small>
+          <img [src]="frameSrc(c)" [alt]="c.name" draggable="false" />
+          @if (selected === c.id) { <i class="mark" aria-hidden="true"></i> }
         </button>
       } @empty {
         <span class="empty">No characters found in assets/characters/characters.json</span>
       }
+      @for (n of lockedSlots; track n) {
+        <span class="slot locked" title="More explorers coming soon" aria-hidden="true"><img [src]="lockedArt" alt="" draggable="false" /></span>
+      }
     </div>`,
   styles: [`
-    .roster { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 8px; scroll-snap-type: x proximity; }
-    .card { flex: 0 0 132px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px; background: var(--bg-panel); color: var(--text-sand); border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; cursor: pointer; }
-    .card.selected { border-color: var(--gold); background: rgba(212,175,55,0.12); }
-    .card small { color: var(--text-muted); font-size: 0.72rem; }
-    .portrait { width: 80px; height: 112px; display: flex; align-items: flex-end; justify-content: center; }
-    .portrait img { max-width: 100%; max-height: 100%; image-rendering: auto; }
+    .roster { display: flex; gap: 14px; align-items: center; }
+    .slot { position: relative; width: 60px; height: 72px; padding: 0; display: flex; align-items: flex-end; justify-content: center; overflow: hidden;
+            background: radial-gradient(ellipse at 50% 85%, #3a2a1c 0%, #1a1318 70%); border: 2px solid #8a5b1d; border-radius: 8px; box-shadow: inset 0 0 0 2px rgba(0,0,0,.65); cursor: pointer; transition: transform .12s, filter .12s; filter: brightness(.8); }
+    .slot img { height: 112%; margin-bottom: -6px; }
+    .slot:hover, .slot:focus-visible { filter: brightness(1.05); transform: translateY(-2px); outline: none; }
+    .slot.selected { filter: none; border-color: #ffc54a; box-shadow: inset 0 0 0 2px rgba(0,0,0,.65), 0 0 0 2px rgba(255,197,74,.55), 0 0 16px 3px rgba(255,160,40,.8); }
+    .mark { position: absolute; left: 50%; bottom: -7px; width: 12px; height: 12px; transform: translateX(-50%) rotate(45deg); background: #f3cf6a; border: 2px solid #8a5b1d; }
+    .slot.locked { cursor: default; filter: grayscale(1) brightness(.35); }
+    .slot.locked:hover { transform: none; filter: grayscale(1) brightness(.35); }
     .empty { color: var(--text-muted); font-size: 0.85rem; }
   `]
 })
 export class CharacterSelectComponent implements OnInit, OnDestroy {
   roster: CharacterManifest[] = [];
+  /** The menu art shows four hero slots; slots beyond the roster are drawn locked. */
+  readonly lockedArt = 'assets/game-menu/characters/explorer-idle-front.png';
+  get lockedSlots(): number[] { return Array.from({ length: Math.max(0, 4 - this.roster.length) }, (_, i) => i); }
   selected = '';
   private frames = new Map<string, number>();
   private timers = new Map<string, ReturnType<typeof setInterval>>();

@@ -1,59 +1,131 @@
-<div class="menu-card">
-  <h2>Prepare Your Descent</h2>
-  <p class="intro">Lowered with an oil lamp, a rope, and three lives. Follow the brass compass out.</p>
-
-  <div *ngIf="errorMsg" class="error-banner" role="alert">{{ errorMsg }}</div>
-  <div *ngIf="loading" class="loading"><span class="spinner"></span> Loading catacomb maps...</div>
-
-  <form *ngIf="!loading" (ngSubmit)="startGame()">
-    <div class="field">
-      <label for="playerName">Explorer Name</label>
-      <input id="playerName" type="text" [(ngModel)]="playerName" name="playerName" placeholder="Explorer" maxlength="32">
+<div class="menu" (pointermove)="onPointer($event)">
+  <!-- WORLD: scene art, scaled to COVER the viewport; glows are aligned to the background pixels -->
+  <div class="world" [style.transform]="worldTransform" aria-hidden="true">
+    <div class="plane bgplane">
+      <img class="bg" [src]="A + 'backgrounds/main-menu-catacomb-background.png'" alt="" draggable="false">
+      <span class="glow brazier"></span>
+      <span class="glow portal"></span>
+      <span class="glow torch t1"></span>
+      <span class="glow torch t2"></span>
+      <span class="glow torch t3"></span>
     </div>
-
-    <div class="field">
-      <label>Choose Your Explorer</label>
-      <app-character-select></app-character-select>
+    <div class="plane fgplane">
+      <img class="prop skull" [src]="A + 'props/skull-prop.png'" alt="" draggable="false">
+      <img class="prop bust" [src]="A + 'props/stone-statue-bust.png'" alt="" draggable="false">
+      <img class="prop urn" [src]="A + 'props/ceremonial-urn.png'" alt="" draggable="false">
     </div>
+    <div class="hero-stage">
+      <span class="hero-halo"></span>
+      <img class="hero" [src]="heroSrc" alt="" draggable="false" (error)="heroFallback()">
+      <span class="hero-shadow"></span>
+    </div>
+  </div>
 
-    <div class="field">
-      <label>Select Catacomb Maze</label>
-      <div class="card-grid">
-        <button type="button" *ngFor="let m of mazes" class="choice-card" [class.selected]="selectedMazeId === m.id" (click)="selectedMazeId = m.id">
-          <strong>{{ m.name }}</strong>
-          <span class="meta mono">{{ m.width }}×{{ m.height }} · {{ m.sourceFormat }}</span>
-          <span class="theme-badge">{{ themeLabel(m.theme).icon }} {{ themeLabel(m.theme).name }}</span>
+  <!-- UI: scaled to CONTAIN so the panel is never cropped -->
+  <div class="ui" [style.transform]="uiTransform">
+    <header class="brand">
+      <h1 class="sr-only">The Labyrinth of Alexandria</h1>
+      <img [src]="A + 'branding/labyrinth-title-logo.png'" alt="" draggable="false">
+    </header>
+
+    <nav class="utility" aria-label="Menu utilities">
+      <button type="button" class="icon-btn" (click)="toggleMute()" [attr.aria-pressed]="muted" [title]="muted ? 'Sound off' : 'Sound on'" aria-label="Toggle sound">
+        <img [src]="A + 'icons/settings.png'" alt="" [class.dim]="muted">
+      </button>
+      <button type="button" class="icon-btn" (click)="togglePopover('help')" [attr.aria-expanded]="popover === 'help'" title="How to play" aria-label="How to play">
+        <img [src]="A + 'icons/help.png'" alt="">
+      </button>
+      <button type="button" class="icon-btn" (click)="togglePopover('info')" [attr.aria-expanded]="popover === 'info'" title="About" aria-label="About">
+        <img [src]="A + 'icons/info.png'" alt="">
+      </button>
+    </nav>
+
+    <aside *ngIf="popover" class="popover" role="dialog" [attr.aria-label]="popover === 'help' ? 'How to play' : 'About'">
+      <button type="button" class="popover-close" (click)="popover = null" aria-label="Close">×</button>
+      <ng-container *ngIf="popover === 'help'">
+        <h2>How to play</h2>
+        <ul>
+          <li><kbd>W A S D</kbd> / arrows — move one tile</li>
+          <li><kbd>Shift</kbd> + direction — dash &nbsp;·&nbsp; <kbd>Alt</kbd> + direction — turn</li>
+          <li><kbd>J</kbd> strike &nbsp;·&nbsp; <kbd>K</kbd> parry &nbsp;·&nbsp; <kbd>H</kbd> focus &nbsp;·&nbsp; <kbd>L</kbd> fire the Rift Gun</li>
+          <li>Follow the brass compass to the exit. Depths mode off = the classic rules only.</li>
+        </ul>
+      </ng-container>
+      <ng-container *ngIf="popover === 'info'">
+        <h2>The Labyrinth of Alexandria</h2>
+        <p>CSE 223 Programming II — a turn-based maze escape through the catacombs of Kom El-Shoqafa. Spring Boot server, Angular client.</p>
+      </ng-container>
+    </aside>
+
+    <section class="panel" aria-label="Expedition setup">
+      <div *ngIf="errorMsg" class="error-banner" role="alert">{{ errorMsg }}</div>
+      <div *ngIf="loading" class="loading"><img class="crest" [src]="A + 'props/winged-scarab-crest.png'" alt=""> Loading catacomb maps...</div>
+
+      <form *ngIf="!loading" (ngSubmit)="startGame()" class="form" autocomplete="off">
+        <div class="row">
+          <label for="playerName">Explorer Name:</label>
+          <div class="field-box"><input id="playerName" type="text" [(ngModel)]="playerName" name="playerName" placeholder="The Torchbearer" maxlength="32"><i class="gem" aria-hidden="true"></i></div>
+        </div>
+
+        <div class="row">
+          <label id="heroLabel">Choose Your Hero:</label>
+          <app-character-select aria-labelledby="heroLabel"></app-character-select>
+        </div>
+
+        <div class="block">
+          <label id="stageLabel">Choose Your Stage:</label>
+          <div class="stages" role="radiogroup" aria-labelledby="stageLabel">
+            <button type="button" *ngFor="let m of mazes; let idx = index" class="stage" role="radio"
+                    [attr.aria-checked]="selectedMazeId === m.id" [class.sel]="selectedMazeId === m.id" [class.lit]="isLitArt(m.id)"
+                    [attr.aria-label]="stageLabel(m.id, idx) + ': ' + m.name + (isCleared(m.id) ? ' (cleared)' : '')"
+                    (click)="selectedMazeId = m.id">
+              <img *ngIf="stageArt(m.id) as art; else textCard" [src]="A + 'stages/' + art" alt="" draggable="false">
+              <ng-template #textCard><span class="text-card"><b>{{ m.name }}</b><small>{{ themeLabel(m.theme).name }}</small></span></ng-template>
+              <span class="stage-tag">{{ stageLabel(m.id, idx) }}</span>
+              <img *ngIf="isCleared(m.id)" class="cleared" [src]="A + 'props/ankh-emblem.png'" alt="" title="Cleared">
+            </button>
+          </div>
+        </div>
+
+        <div class="block">
+          <label id="diffLabel">Choose Difficulty:</label>
+          <div class="diffs" role="radiogroup" aria-labelledby="diffLabel">
+            <button type="button" *ngFor="let lvl of levels" class="diff" role="radio"
+                    [attr.aria-checked]="selectedLevel === lvl.id" [class.sel]="selectedLevel === lvl.id" [class.lit]="lvl.id === 'MEDIUM'"
+                    [attr.aria-label]="lvl.displayName + '. ' + lvl.description" [title]="lvl.description"
+                    (click)="selectedLevel = lvl.id">
+              <img *ngIf="levelArt(lvl.id) as art; else textPlaque" [src]="A + 'difficulty/' + art" alt="" draggable="false">
+              <ng-template #textPlaque><span class="text-plaque">{{ lvl.displayName }}</span></ng-template>
+            </button>
+          </div>
+        </div>
+
+        <div class="row bottom">
+          <label class="demo" for="depthsMode" title="Dash, strike, parry, focus, Rift Gun, cave-ins. Off = the classic rules only.">
+            <img class="clap" [src]="A + 'controls/clapperboard.png'" alt="" draggable="false">
+            <span>Depths Mode:</span>
+            <input id="depthsMode" type="checkbox" [(ngModel)]="depthsMode" name="depthsMode" role="switch">
+            <span class="pill" [class.off]="!depthsMode"><img [src]="A + 'controls/toggle-pill.png'" alt="" draggable="false"></span>
+          </label>
+
+          <div class="seed">
+            <label for="seed"><img class="dice" [src]="A + 'controls/dice-large.png'" alt="" draggable="false">Expedition Seed (Optional):</label>
+            <div class="seed-box">
+              <input id="seed" type="number" [(ngModel)]="seedInput" name="seed" placeholder="Enter a seed...">
+              <button type="button" class="dice-btn" (click)="rollSeed()" title="Random seed" aria-label="Roll a random seed"><img [src]="A + 'controls/dice-button.png'" alt=""></button>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="cta" [disabled]="!selectedMazeId || starting" [attr.aria-label]="starting ? 'Opening shaft' : 'Descend into the catacombs'">
+          <img [src]="A + 'controls/primary-descend-cta.png'" alt="" draggable="false">
+          <span *ngIf="starting" class="cta-busy">Opening Shaft...</span>
         </button>
-      </div>
-    </div>
+      </form>
+    </section>
 
-    <div class="field">
-      <label>Select Threat Level</label>
-      <div class="card-grid">
-        <button type="button" *ngFor="let lvl of levels" class="choice-card" [class.selected]="selectedLevel === lvl.id" (click)="selectedLevel = lvl.id">
-          <strong>{{ lvl.displayName }}</strong>
-          <span class="meta">{{ lvl.description }}</span>
-        </button>
-      </div>
-    </div>
-
-    <div class="field toggle">
-      <label class="switch">
-        <input type="checkbox" [(ngModel)]="depthsMode" name="depthsMode">
-        <span class="track"></span>
-        <span class="switch-text"><strong>Depths mode</strong>
-          <small>Dash, strike, parry, focus, Rift Gun, cave-ins. Off = the classic rules only.</small></span>
-      </label>
-    </div>
-
-    <div class="field">
-      <label for="seed">Expedition Seed (optional, for deterministic replay)</label>
-      <input id="seed" type="number" [(ngModel)]="seedInput" name="seed" placeholder="Leave blank for random">
-    </div>
-
-    <button type="submit" class="start-btn" [disabled]="!selectedMazeId || starting">
-      {{ starting ? 'Opening Shaft...' : 'Descend Into the Catacombs' }}
+    <button type="button" class="replay" (click)="replayStory()" aria-label="Replay story intro">
+      <img [src]="A + 'controls/story-replay-cta.png'" alt="" draggable="false">
     </button>
-    <button type="button" class="story-btn" (click)="replayStory()">📜 Story: replay the intro</button>
-  </form>
+  </div>
 </div>

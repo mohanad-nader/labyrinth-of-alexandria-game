@@ -134,6 +134,15 @@ public class GameEngine {
         HeroAction action = rules.actions().create(spec);
         action.validate(state);                                   // before ANY mutation: an illegal action costs no turn
 
+        if (!action.consumesTurn()) {
+            state.clearEvents();
+            action.execute(state, contextFor(state));
+            if (rules.isDepths()) {
+                emit(state, new HeroStatusEvent(state.getGameId(), state.getHero(), rules.cfg()));
+            }
+            return state;
+        }
+
         TurnContext ctx = contextFor(state);
         state.clearEvents();
         state.incrementTurn();

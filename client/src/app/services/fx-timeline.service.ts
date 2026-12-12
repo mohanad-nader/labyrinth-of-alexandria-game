@@ -180,11 +180,15 @@ export class FxTimelineService {
       return 0;
     },
     EffectExpired: _ => 0,                                           // the lighting layer eases the radius back on its own
-    CaveInWarned: _ => { this.shake$.next({ amp: 1, ms: 400 }); return 0; },
-    CaveInStruck: _ => {
-      this.overlay$.next('rocks');
+    CaveInWarned: _ => { this.shake$.next({ amp: 1, ms: 300 }); return 0; },
+    CaveInStruck: d => {
+      const cells = d?.rubbleCells ?? d?.collapsedCells ?? [];
+      for (const pos of cells) {
+        this.rockBurst(pos, 4);
+        this.spawn$.next({ key: 'dust_puff', ...this.pos(pos), ms: 420 });
+      }
       this.overlay$.next('dust');
-      this.shake$.next({ amp: 8, ms: 220 });
+      this.shake$.next({ amp: 5, ms: 180 });
       return 0;
     },
     LifeLost: _ => {

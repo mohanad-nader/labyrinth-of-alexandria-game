@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HeroDto.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.api.dto</a> &gt; <span class="el_source">HeroDto.java</span></div><h1>HeroDto.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.api.dto;
+
+import com.alexu.cse223.labyrinth.domain.model.Hero;
+import com.alexu.cse223.labyrinth.domain.rules.DepthsConfig;
+import java.util.List;
+
+/** Hero snapshot for API responses. */
+public class HeroDto {
+
+    private final PositionDto position;
+    private final int lives;
+    private final int maxLives;
+    private final int gemsCollected;
+    private final String facing;
+    private final int soul;
+    private final int maxSoul;
+    private final int riftCharges;
+    private final int riftMax;
+    private final int lampRadius;
+    private final int pickaxeCharges;
+    private final int dashCooldown;
+    private final int parryCooldown;
+    private final List&lt;EffectDto&gt; effects;
+
+<span class="fc" id="L25">    private HeroDto(Hero hero, DepthsConfig cfg) {</span>
+<span class="fc" id="L26">        this.position = PositionDto.fromDomain(hero.getPosition());</span>
+<span class="fc" id="L27">        this.lives = hero.getLives();</span>
+<span class="fc" id="L28">        this.maxLives = hero.getMaxLives();</span>
+<span class="fc" id="L29">        this.gemsCollected = hero.getGemsCollected();</span>
+<span class="fc" id="L30">        this.facing = hero.getFacing().name();</span>
+<span class="fc" id="L31">        this.soul = hero.getSoul();</span>
+<span class="fc" id="L32">        this.maxSoul = cfg.soulMax();</span>
+<span class="fc" id="L33">        this.riftCharges = hero.getRiftCharges();</span>
+<span class="fc" id="L34">        this.riftMax = cfg.riftMax();</span>
+<span class="fc" id="L35">        this.lampRadius = hero.lampRadius(cfg);</span>
+<span class="fc" id="L36">        this.pickaxeCharges = hero.getPickaxeCharges();</span>
+<span class="fc" id="L37">        this.dashCooldown = hero.getDashCooldown();</span>
+<span class="fc" id="L38">        this.parryCooldown = hero.getParryCooldown();</span>
+<span class="fc" id="L39">        this.effects = hero.getEffects().entrySet().stream()</span>
+<span class="pc" id="L40">            .map(e -&gt; new EffectDto(e.getKey(), e.getValue()))</span>
+<span class="fc" id="L41">            .toList();</span>
+<span class="fc" id="L42">    }</span>
+
+    /**
+     * Maps a domain hero.
+     *
+     * @param hero domain hero
+     * @param cfg  balance numbers of the session's rule set
+     * @return hero payload
+     */
+    public static HeroDto fromDomain(Hero hero, DepthsConfig cfg) {
+<span class="fc" id="L52">        return new HeroDto(hero, cfg);</span>
+    }
+
+    /** @return hero position */
+<span class="fc" id="L56">    public PositionDto getPosition() { return position; }</span>
+
+    /** @return current lives */
+<span class="fc" id="L59">    public int getLives() { return lives; }</span>
+
+    /** @return life cap */
+<span class="fc" id="L62">    public int getMaxLives() { return maxLives; }</span>
+
+    /** @return gems collected */
+<span class="fc" id="L65">    public int getGemsCollected() { return gemsCollected; }</span>
+
+    /** @return direction the hero faces */
+<span class="fc" id="L68">    public String getFacing() { return facing; }</span>
+
+    /** @return current Soul */
+<span class="fc" id="L71">    public int getSoul() { return soul; }</span>
+
+    /** @return Soul capacity */
+<span class="fc" id="L74">    public int getMaxSoul() { return maxSoul; }</span>
+
+    /** @return current Rift Gun charges */
+<span class="fc" id="L77">    public int getRiftCharges() { return riftCharges; }</span>
+
+    /** @return Rift Gun capacity */
+<span class="fc" id="L80">    public int getRiftMax() { return riftMax; }</span>
+
+    /** @return visible radius around the hero */
+<span class="fc" id="L83">    public int getLampRadius() { return lampRadius; }</span>
+
+    /** @return pickaxe uses left */
+<span class="fc" id="L86">    public int getPickaxeCharges() { return pickaxeCharges; }</span>
+
+    /** @return turns until DASH is ready */
+<span class="fc" id="L89">    public int getDashCooldown() { return dashCooldown; }</span>
+
+    /** @return turns until PARRY is ready */
+<span class="fc" id="L92">    public int getParryCooldown() { return parryCooldown; }</span>
+
+    /** @return active timed effects */
+<span class="fc" id="L95">    public List&lt;EffectDto&gt; getEffects() { return effects; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

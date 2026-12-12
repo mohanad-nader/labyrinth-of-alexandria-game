@@ -8,7 +8,7 @@ export const VIEW_ROWS = 11;
 export const CAMERA_EASE_MS = 90;
 const DEAD_ZONE = 0.6;      // tiles the hero may drift from the view centre before the camera moves
 const LEAD = 0.45;          // tiles of look-ahead in the facing direction
-const HERO_SPEED = TILE / 90;   // px per ms: one tile per 90 ms tween
+const HERO_SPEED = TILE / 150;   // px per ms: crisp 150 ms step so walk frames read clearly
 
 export interface CameraBounds {
   viewCols: number;

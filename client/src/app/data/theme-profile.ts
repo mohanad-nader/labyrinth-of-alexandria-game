@@ -28,10 +28,10 @@ export const THEMES: Record<Theme, ThemeProfile> = {
 };
 
 export const THEME_LABELS: Record<Theme, { name: string; icon: string }> = {
-  CATACOMB: { name: 'Catacomb', icon: '🕯️' },
-  PHARAONIC: { name: 'Pharaonic', icon: '𓂀' },
-  GREEK: { name: 'Greek', icon: '🏛️' },
-  LIBRARY: { name: 'Library', icon: '📜' }
+  CATACOMB: { name: 'Catacomb', icon: '' },
+  PHARAONIC: { name: 'Pharaonic', icon: '' },
+  GREEK: { name: 'Greek', icon: '' },
+  LIBRARY: { name: 'Library', icon: '' }
 };
 
 /** Unknown or missing theme from the server falls back to the default catacomb look. */

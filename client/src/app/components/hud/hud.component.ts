@@ -13,7 +13,7 @@ import { SoundService } from '../../services/sound.service';
 import { SpriteService } from '../../services/sprite.service';
 import { CompassComponent } from '../compass/compass.component';
 
-const EFFECT_LABEL: Record<string, string> = { SUN_BLESSED: '☀ Sun-Blessed', LAMP_GUTTER: '🕯 Lamp Gutter' };
+const EFFECT_LABEL: Record<string, string> = { SUN_BLESSED: 'Sun-Blessed', LAMP_GUTTER: 'Lamp Gutter' };
 
 /**
  * Event-fed HUD. Every Depths number (Soul, Rift charges, cooldowns, effects) comes from HudDto.status, which the server builds

@@ -145,17 +145,22 @@ public class CaveInMechanic implements TurnMechanic {
             excluded.add(hazard.getPosition());
         }
 
+        List<Position> wideCandidates = new ArrayList<>();
         List<Position> candidates = new ArrayList<>();
         for (Position floor : s.getMaze().getFloorPositions()) {
             if (!excluded.contains(floor)) {
                 candidates.add(floor);
+                if (s.getMaze().getWalkableNeighboursForEnemy(floor).size() >= 3) {
+                    wideCandidates.add(floor);
+                }
             }
         }
+        List<Position> pool = !wideCandidates.isEmpty() ? wideCandidates : candidates;
 
         List<Position> selected = new ArrayList<>();
-        int count = Math.min(cfg.caveInCells(), candidates.size());
+        int count = Math.min(cfg.caveInCells(), pool.size());
         for (int i = 0; i < count; i++) {
-            selected.add(candidates.remove(c.rng().nextInt(candidates.size())));
+            selected.add(pool.remove(c.rng().nextInt(pool.size())));
         }
 
         if (!selected.isEmpty()) {

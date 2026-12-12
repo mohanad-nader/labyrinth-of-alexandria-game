@@ -39,7 +39,10 @@
       </div>
       <div class="stat-row">
         <span class="label">Pickaxe</span>
-        <span class="value mono">⛏ ×{{ st.pickaxeCharges }}</span>
+        <span class="value mono icon-val">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 4l6 6M4 20l10-10M12 2c3 0 7 2 10 5l-3 3c-2-2-4-3-7-3"/></svg>
+          ×{{ st.pickaxeCharges }}
+        </span>
       </div>
       <div class="stat-row" *ngIf="st.effects.length">
         <span class="label">Effects</span>
@@ -61,7 +64,10 @@
     </div>
     <div class="stat-row">
       <span class="label">Gems</span>
-      <span class="value mono gem-val">◆ {{ hud.gemsCollected }}</span>
+      <span class="value mono gem-val icon-val">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L4 10l8 12 8-12-8-8z"/></svg>
+        {{ hud.gemsCollected }}
+      </span>
     </div>
     <div class="stat-row">
       <span class="label">Level</span>
@@ -83,22 +89,47 @@
 
     <!-- Depths actions for touch devices; only shown when the server runs the DEPTHS rule set -->
     <div class="action-btns" *ngIf="hud.status as st">
-      <button type="button" class="act-btn" (click)="dash(st.facing)" [disabled]="st.dashCooldown > 0" aria-label="Dash (Shift plus direction)">⚡ Dash</button>
-      <button type="button" class="act-btn" (click)="act({ type: 'STRIKE' })" aria-label="Strike (J)">⚔ Strike</button>
-      <button type="button" class="act-btn" (click)="act({ type: 'PARRY' })" [disabled]="st.parryCooldown > 0" aria-label="Parry (K)">🛡 Parry</button>
-      <button type="button" class="act-btn" (click)="act({ type: 'FOCUS' })" aria-label="Focus (H)">✦ Focus</button>
-      <button type="button" class="act-btn lapis" (click)="act({ type: 'FIRE' })" [disabled]="st.riftCharges === 0" aria-label="Fire Rift Gun (L)">◎ Fire</button>
+      <button type="button" class="act-btn" (click)="dash(st.facing)" [disabled]="st.dashCooldown > 0" aria-label="Dash (Shift plus direction)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+        Dash
+      </button>
+      <button type="button" class="act-btn" (click)="act({ type: 'STRIKE' })" aria-label="Strike (J)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg>
+        Strike
+      </button>
+      <button type="button" class="act-btn" (click)="act({ type: 'PARRY' })" [disabled]="st.parryCooldown > 0" aria-label="Parry (K)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V7l8-4z"/></svg>
+        Parry
+      </button>
+      <button type="button" class="act-btn" (click)="act({ type: 'FOCUS' })" aria-label="Focus (H)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+        Focus
+      </button>
+      <button type="button" class="act-btn lapis" (click)="act({ type: 'FIRE' })" [disabled]="st.riftCharges === 0" aria-label="Fire Rift Gun (L)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+        Fire
+      </button>
     </div>
 
     <div class="utility-btns">
       <button type="button" class="util-btn" (click)="mazeRender.toggleFlare()">
-        {{ mazeRender.flareMap ? '☀️ Map Lit' : '🔦 Fog Active' }}
+        <svg *ngIf="mazeRender.flareMap" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg *ngIf="!mazeRender.flareMap" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
+        {{ mazeRender.flareMap ? 'Map Lit' : 'Fog Active' }}
       </button>
       <button type="button" class="util-btn" (click)="sound.toggleMute()">
-        {{ sound.muted ? '🔇 Muted' : '🔊 Sound' }}
+        <svg *ngIf="sound.muted" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/></svg>
+        <svg *ngIf="!sound.muted" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg>
+        {{ sound.muted ? 'Muted' : 'Sound' }}
       </button>
-      <button type="button" class="util-btn" (click)="restart()">↻ Restart (R)</button>
-      <button type="button" class="util-btn" (click)="backToMenu()">🏛️ Menu</button>
+      <button type="button" class="util-btn" (click)="restart()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        Restart (R)
+      </button>
+      <button type="button" class="util-btn" (click)="backToMenu()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg>
+        Menu
+      </button>
     </div>
   </div>
 

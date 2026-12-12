@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CaveInStruckEvent.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.events</a> &gt; <span class="el_source">CaveInStruckEvent.java</span></div><h1>CaveInStruckEvent.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.events;
+
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** v2: marked cells collapsed. */
+public class CaveInStruckEvent extends GameEvent {
+    private final List&lt;Position&gt; cells;
+    private final List&lt;Position&gt; rubble;
+    private final boolean crushedHero;
+    private final boolean dust;
+
+    /**
+     * Creates the event.
+     *
+     * @param gameId session this event belongs to
+     * @param cells collapsed cells
+     * @param rubble cells that became RUBBLE
+     * @param crushedHero whether the hero stood on a collapsing cell
+     * @param dust whether dust reached the hero
+     */
+    public CaveInStruckEvent(String gameId, List&lt;Position&gt; cells, List&lt;Position&gt; rubble, boolean crushedHero, boolean dust) {
+<span class="fc" id="L25">        super(gameId, &quot;CaveInStruck&quot;);</span>
+<span class="fc" id="L26">        this.cells = List.copyOf(cells);</span>
+<span class="fc" id="L27">        this.rubble = List.copyOf(rubble);</span>
+<span class="fc" id="L28">        this.crushedHero = crushedHero;</span>
+<span class="fc" id="L29">        this.dust = dust;</span>
+<span class="fc" id="L30">    }</span>
+
+    /** @return collapsed cells */
+<span class="nc" id="L33">    public List&lt;Position&gt; getCells() { return cells; }</span>
+
+    /** @return cells that became RUBBLE */
+<span class="nc" id="L36">    public List&lt;Position&gt; getRubble() { return rubble; }</span>
+
+    /** @return whether the hero stood on a collapsing cell */
+<span class="fc" id="L39">    public boolean isCrushedHero() { return crushedHero; }</span>
+
+    /** @return whether dust reached the hero */
+<span class="fc" id="L42">    public boolean isDust() { return dust; }</span>
+
+    /** {@inheritDoc} */
+    @Override
+    public Map&lt;String, Object&gt; payload() {
+<span class="fc" id="L47">        Map&lt;String, Object&gt; m = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L48">        m.put(&quot;cells&quot;, positions(cells));</span>
+<span class="fc" id="L49">        m.put(&quot;rubble&quot;, positions(rubble));</span>
+<span class="fc" id="L50">        m.put(&quot;crushedHero&quot;, crushedHero);</span>
+<span class="fc" id="L51">        m.put(&quot;dust&quot;, dust);</span>
+<span class="fc" id="L52">        return m;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

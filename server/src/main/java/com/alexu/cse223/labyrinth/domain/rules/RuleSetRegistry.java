@@ -76,7 +76,8 @@ public class RuleSetRegistry {
         if (cfg == null || entityFactory == null) {
             throw new IllegalArgumentException("DepthsConfig and EntityFactory must not be null");
         }
-        ActionRegistry actions = ActionRegistry.depths(cfg);
+        ActionRegistry actions = ActionRegistry.depths(cfg)
+            .register("TURN", com.alexu.cse223.labyrinth.domain.action.TurnAction::new);
         ContactResolver contact = new DepthsContactResolver(cfg);
         List<TurnMechanic> mechanics = List.of(
             new CooldownAndEffectMechanic(),

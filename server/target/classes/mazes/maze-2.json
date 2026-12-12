@@ -1,0 +1,45 @@
+{
+  "id": "catacombs-2",
+  "name": "Hall of Caracalla",
+  "width": 20,
+  "height": 15,
+  "cells": [
+    "WWWWWWWWWWWWWWWWWWWW",
+    "WE......W.......P..W",
+    "WWW.WWW.W.WWWWWWWW.W",
+    "W...W..PW.W..L.....W",
+    "W.W.W.WWW.W.WWWWWW.W",
+    "W.W.........W......W",
+    "W.W.WWWWWWWWW.WWWW.W",
+    "W.W.....L...W......W",
+    "W.WWWWWWWWW.WWWWWW.W",
+    "W.....W............W",
+    "WWWWW.W.WWWWWWWW.W.W",
+    "W..L..W.W...P..W.W.W",
+    "W.WWWWW.W.WWWW.W.W.W",
+    "W...........L..W..XW",
+    "WWWWWWWWWWWWWWWWWWWW"
+  ],
+  "loopholePairs": [
+    {
+      "from": {
+        "x": 13,
+        "y": 3
+      },
+      "to": {
+        "x": 8,
+        "y": 7
+      }
+    },
+    {
+      "from": {
+        "x": 3,
+        "y": 11
+      },
+      "to": {
+        "x": 12,
+        "y": 13
+      }
+    }
+  ]
+}

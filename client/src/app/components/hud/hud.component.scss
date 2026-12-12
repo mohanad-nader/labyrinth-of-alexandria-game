@@ -1,4 +1,4 @@
-.hud-panel { display: flex; flex-direction: column; gap: 12px; }
+.hud-panel { display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 68px); overflow-y: auto; padding-right: 2px; }
 .stats-card, .controls-card, .chronicle-card { background: var(--bg-panel); border: 1px solid rgba(212, 175, 55, 0.25); border-radius: 12px; padding: 12px 14px; }
 .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); gap: 8px; }
 .stat-row:last-child { border-bottom: none; }
@@ -31,13 +31,14 @@
 .up { grid-column: 2; grid-row: 1; } .left { grid-column: 1; grid-row: 2; } .down { grid-column: 2; grid-row: 2; } .right { grid-column: 3; grid-row: 2; }
 
 .action-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
-.act-btn { background: #2a2433; color: var(--text-sand); border: 1px solid rgba(212, 175, 55, 0.35); border-radius: 8px; padding: 9px 4px; font-size: 0.78rem; cursor: pointer; min-height: 44px; }
+.act-btn { background: #2a2433; color: var(--text-sand); border: 1px solid rgba(212, 175, 55, 0.35); border-radius: 8px; padding: 8px 4px; font-size: 0.76rem; cursor: pointer; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
 .act-btn.lapis { border-color: #2ea8e0; }
 .act-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .act-btn:not(:disabled):hover { background: var(--wall-bevel); }
 
 .utility-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-.util-btn { background: #241f2d; color: var(--text-sand); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px; padding: 6px 10px; font-size: 0.78rem; cursor: pointer; }
+.util-btn { background: #241f2d; color: var(--text-sand); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px; padding: 6px 10px; font-size: 0.76rem; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+.icon-val { display: inline-flex; align-items: center; gap: 4px; }
 .warning-banner { background: rgba(217, 56, 58, 0.18); border: 1px solid var(--enemy-crimson); color: #ffb4b4; padding: 8px 12px; border-radius: 8px; font-size: 0.82rem; }
 .chronicle-title { font-family: 'Cinzel', serif; color: var(--gold); font-size: 0.85rem; margin-bottom: 6px; }
 .chronicle-list { list-style: none; padding: 0; margin: 0; max-height: 150px; overflow-y: auto; font-size: 0.78rem; display: flex; flex-direction: column; gap: 4px; }

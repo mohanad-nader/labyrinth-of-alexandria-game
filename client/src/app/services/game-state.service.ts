@@ -90,7 +90,7 @@ export class GameStateService {
         this.queued = null;
         this.busy = false;
         this.error$.next(e);
-        this.handleError(e, state.gameId);
+        this.handleError(e, state, spec);
       }
     });
   }
@@ -107,8 +107,17 @@ export class GameStateService {
     this.queued = null;
   }
 
-  private handleError(err: any, gameId: string): void {
+  private handleError(err: any, state: GameState, spec?: ActionSpec): void {
+    const gameId = state.gameId;
     if (err?.status === 400) {
+      if (spec?.type === 'MOVE' && spec.direction && state.ruleSet === 'DEPTHS') {
+        this.fx.shake$.next({ amp: 1.5, ms: 60 });
+        this.api.act(gameId, { type: 'TURN', direction: spec.direction }).subscribe({
+          next: s => this.applyState(s, false),
+          error: () => this.hudService.showRejected(err.error?.message)
+        });
+        return;
+      }
       this.hudService.showRejected(err.error?.message);
       this.fx.shake$.next({ amp: 2, ms: 80 });                       // the board bumps; the turn counter did not move
     } else if (err?.status === 409) {

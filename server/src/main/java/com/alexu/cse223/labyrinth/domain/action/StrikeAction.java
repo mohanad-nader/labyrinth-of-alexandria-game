@@ -71,13 +71,18 @@ public final class StrikeAction implements HeroAction {
         String enemyId = null;
         if (hit.isPresent()) {
             Enemy e = hit.get();
-            e.stagger(1);
             enemyId = e.getId();
             result = "ENEMY";
             h.addSoul(1, cfg.soulMax());
-            Position back = t.move(h.getFacing());              // knockback one cell if free
-            if (m.isInBounds(back) && m.getCell(back).isWalkableByEnemy() && s.enemyAt(back).isEmpty()) {
-                e.moveTo(back);
+            if (e.getStaggered() > 0) {
+                s.slay(e, cfg.respawnDelay());
+                c.emit(new com.alexu.cse223.labyrinth.domain.events.EnemySlainEvent(s.getGameId(), e.getId(), t));
+            } else {
+                e.stagger(1);
+                Position back = t.move(h.getFacing());              // knockback one cell if free
+                if (m.isInBounds(back) && m.getCell(back).isWalkableByEnemy() && s.enemyAt(back).isEmpty()) {
+                    e.moveTo(back);
+                }
             }
         } else if (m.getCell(t).getType() == CellType.CRACKED_WALL) {
             m.setCellType(t, CellType.FLOOR);

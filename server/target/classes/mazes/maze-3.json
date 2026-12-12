@@ -1,0 +1,37 @@
+{
+  "id": "catacombs-3",
+  "name": "The Great Library",
+  "width": 25,
+  "height": 17,
+  "cells": [
+    "WWWWWWWWWWWWWWWWWWWWWWWWW",
+    "WE.........P..........WLW",
+    "WWWW..WWWWWWWWWWWWWWW.W.W",
+    "W.....................W.W",
+    "W.WW.WWWWWWWWWWWWWWWWWW.W",
+    "W.......W...............W",
+    "WWWWWWW.W.WWWWWWWWWWWWW.W",
+    "W...PLW........P........W",
+    "W.WWWWWWWWWWW.WW.WWWWWW.W",
+    "W.......................W",
+    "W.WWWWWWWWWWWWWWWWWWWWWWW",
+    "W..............P........W",
+    "WWWWWWWWWW.W.WWWWWWWWWW.W",
+    "W.......................W",
+    "W.WWWWWWWWWWWW.WW.WWW.WWW",
+    "W......................XW",
+    "WWWWWWWWWWWWWWWWWWWWWWWWW"
+  ],
+  "loopholePairs": [
+    {
+      "from": {
+        "x": 5,
+        "y": 7
+      },
+      "to": {
+        "x": 23,
+        "y": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MazeBootstrap.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.config</a> &gt; <span class="el_source">MazeBootstrap.java</span></div><h1>MazeBootstrap.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.config;
+
+import com.alexu.cse223.labyrinth.domain.adapter.JsonMazeSource;
+import com.alexu.cse223.labyrinth.domain.adapter.MazeSource;
+import com.alexu.cse223.labyrinth.domain.adapter.TextMazeAdapter;
+import com.alexu.cse223.labyrinth.repository.GameRegistry;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.annotation.PostConstruct;
+import org.springframework.stereotype.Component;
+
+/**
+ * Loads all bundled JSON and legacy TXT mazes into {@link GameRegistry} on startup.
+ */
+@Component
+public class MazeBootstrap {
+
+    private final GameRegistry registry;
+    private final ObjectMapper objectMapper;
+
+    /**
+     * Injects the singleton registry and the Jackson mapper.
+     *
+     * @param registry     game and maze registry
+     * @param objectMapper Jackson mapper
+     */
+<span class="fc" id="L26">    public MazeBootstrap(GameRegistry registry, ObjectMapper objectMapper) {</span>
+<span class="fc" id="L27">        this.registry = registry;</span>
+<span class="fc" id="L28">        this.objectMapper = objectMapper;</span>
+<span class="fc" id="L29">    }</span>
+
+    /**
+     * Loads the four shipped mazes: three JSON files, and one legacy TXT file
+     * through {@link TextMazeAdapter}.
+     */
+    @PostConstruct
+    public void loadShippedMazes() {
+<span class="fc" id="L37">        MazeSource jsonSource = new JsonMazeSource(objectMapper);</span>
+<span class="fc" id="L38">        MazeSource legacySource = new TextMazeAdapter();</span>
+
+<span class="fc" id="L40">        registry.registerMaze(jsonSource.loadMaze(&quot;mazes/maze-1.json&quot;));</span>
+<span class="fc" id="L41">        registry.registerMaze(jsonSource.loadMaze(&quot;mazes/maze-2.json&quot;));</span>
+<span class="fc" id="L42">        registry.registerMaze(jsonSource.loadMaze(&quot;mazes/maze-3.json&quot;));</span>
+<span class="fc" id="L43">        registry.registerMaze(legacySource.loadMaze(&quot;mazes/maze-legacy.txt&quot;));</span>
+<span class="fc" id="L44">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

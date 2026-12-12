@@ -37,6 +37,9 @@ public final class DepthsContactResolver implements ContactResolver {
         if (h.hasEffect(Effects.SUN_BLESSED)) {
             return slay(s, enemy, c);
         }
+        if (enemy.getStaggered() > 0) {
+            return ContactOutcome.ENEMY_STAGGERED;   // stunned guardians cannot harm the hero; you can pass them
+        }
         if (h.isBraced()) {
             Optional<Position> free = s.freeNeighbourFor(enemy);
             if (free.isEmpty()) {

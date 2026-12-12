@@ -1,0 +1,35 @@
+{
+  "id": "catacombs-1",
+  "name": "The Upper Gallery",
+  "width": 15,
+  "height": 15,
+  "cells": [
+    "WWWWWWWWWWWWWWW",
+    "WE....W.......W",
+    "W.WWW.W.WWWWW.W",
+    "W...W.....L...W",
+    "WWW.W.WWWWWWW.W",
+    "W.....P.W.....W",
+    "W.WWWWW.W.WWW.W",
+    "W...P...W...W.W",
+    "WWW.WWWWW.W.W.W",
+    "W.........W...W",
+    "W.WWWWWWW.WWW.W",
+    "W...L...W.....W",
+    "W.WWWW.WW.WW..W",
+    "W......P.....XW",
+    "WWWWWWWWWWWWWWW"
+  ],
+  "loopholePairs": [
+    {
+      "from": {
+        "x": 10,
+        "y": 3
+      },
+      "to": {
+        "x": 4,
+        "y": 11
+      }
+    }
+  ]
+}

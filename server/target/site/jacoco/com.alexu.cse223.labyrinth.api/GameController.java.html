@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.api</a> &gt; <span class="el_source">GameController.java</span></div><h1>GameController.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.api;
+
+import com.alexu.cse223.labyrinth.api.dto.ActionRequest;
+import com.alexu.cse223.labyrinth.api.dto.CreateGameRequest;
+import com.alexu.cse223.labyrinth.api.dto.DtoMapper;
+import com.alexu.cse223.labyrinth.api.dto.GameStateDto;
+import com.alexu.cse223.labyrinth.api.dto.HudDto;
+import com.alexu.cse223.labyrinth.api.dto.MoveRequest;
+import com.alexu.cse223.labyrinth.domain.model.Direction;
+import com.alexu.cse223.labyrinth.domain.model.GameState;
+import com.alexu.cse223.labyrinth.facade.GameFacade;
+import java.util.Locale;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Thin REST controller for the game session lifecycle and turns. */
+@RestController
+@RequestMapping(&quot;/api/games&quot;)
+public class GameController {
+
+    private final GameFacade facade;
+    private final DtoMapper mapper;
+
+    /**
+     * Creates the controller.
+     *
+     * @param facade single domain entry point
+     * @param mapper DTO mapper
+     */
+<span class="fc" id="L37">    public GameController(GameFacade facade, DtoMapper mapper) {</span>
+<span class="fc" id="L38">        this.facade = facade;</span>
+<span class="fc" id="L39">        this.mapper = mapper;</span>
+<span class="fc" id="L40">    }</span>
+
+    /**
+     * Starts a session.
+     *
+     * @param request player name, maze, level, optional seed and rule set
+     * @return 201 with the initial state
+     * @throws IllegalArgumentException if the maze ID or level is missing or invalid
+     */
+    @PostMapping
+    public ResponseEntity&lt;GameStateDto&gt; createGame(@RequestBody CreateGameRequest request) {
+<span class="pc bpc" id="L51" title="1 of 6 branches missed.">        if (request == null || request.getMazeId() == null || request.getLevel() == null) {</span>
+<span class="fc" id="L52">            throw new IllegalArgumentException(&quot;mazeId and level are required&quot;);</span>
+        }
+<span class="fc" id="L54">        GameState state = facade.startGame(request.getPlayerName(), request.getMazeId(),</span>
+<span class="fc" id="L55">            request.getLevel(), request.getSeed(), request.getRuleSet());</span>
+<span class="fc" id="L56">        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(state));</span>
+    }
+
+    /**
+     * Returns a session.
+     *
+     * @param id session ID
+     * @return 200 with the state
+     */
+    @GetMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;GameStateDto&gt; getGame(@PathVariable String id) {
+<span class="fc" id="L67">        return ResponseEntity.ok(toDto(facade.getGameState(id)));</span>
+    }
+
+    /**
+     * Plays one MOVE turn.
+     *
+     * @param id      session ID
+     * @param request direction payload
+     * @return 200 with the updated state
+     * @throws IllegalArgumentException if the direction is missing or invalid
+     */
+    @PostMapping(&quot;/{id}/moves&quot;)
+    public ResponseEntity&lt;GameStateDto&gt; makeMove(@PathVariable String id,
+                                                 @RequestBody MoveRequest request) {
+<span class="pc bpc" id="L81" title="2 of 6 branches missed.">        if (request == null || request.getDirection() == null || request.getDirection().isBlank()) {</span>
+<span class="fc" id="L82">            throw new IllegalArgumentException(&quot;Movement direction is required&quot;);</span>
+        }
+<span class="fc" id="L84">        return ResponseEntity.ok(toDto(facade.move(id, parseDirection(request.getDirection()))));</span>
+    }
+
+    /**
+     * Plays one turn with any action of the session's rule set.
+     *
+     * @param id      session ID
+     * @param request action type and optional direction
+     * @return 200 with the updated state
+     * @throws IllegalArgumentException if the type is missing or the direction is invalid
+     */
+    @PostMapping(&quot;/{id}/actions&quot;)
+    public ResponseEntity&lt;GameStateDto&gt; act(@PathVariable String id,
+                                            @RequestBody ActionRequest request) {
+<span class="pc bpc" id="L98" title="2 of 6 branches missed.">        if (request == null || request.getType() == null || request.getType().isBlank()) {</span>
+<span class="fc" id="L99">            throw new IllegalArgumentException(&quot;Action type is required&quot;);</span>
+        }
+<span class="pc bpc" id="L101" title="1 of 4 branches missed.">        Direction direction = request.getDirection() == null || request.getDirection().isBlank()</span>
+<span class="fc" id="L102">            ? null</span>
+<span class="fc" id="L103">            : parseDirection(request.getDirection());</span>
+<span class="fc" id="L104">        return ResponseEntity.ok(toDto(facade.act(id, request.getType(), direction)));</span>
+    }
+
+    /**
+     * Returns the event-projected HUD.
+     *
+     * @param id session ID
+     * @return 200 with the HUD
+     */
+    @GetMapping(&quot;/{id}/hud&quot;)
+    public ResponseEntity&lt;HudDto&gt; getHud(@PathVariable String id) {
+<span class="fc" id="L115">        return ResponseEntity.ok(facade.getHud(id));</span>
+    }
+
+    /**
+     * Restarts a session with the same maze, level, seed and rule set.
+     *
+     * @param id session ID
+     * @return 200 with the new session's state
+     */
+    @PostMapping(&quot;/{id}/restart&quot;)
+    public ResponseEntity&lt;GameStateDto&gt; restartGame(@PathVariable String id) {
+<span class="fc" id="L126">        return ResponseEntity.ok(toDto(facade.restart(id)));</span>
+    }
+
+    /**
+     * Deletes a session.
+     *
+     * @param id session ID
+     * @return 204 with no body
+     */
+    @DeleteMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;Void&gt; deleteGame(@PathVariable String id) {
+<span class="fc" id="L137">        facade.deleteGame(id);</span>
+<span class="fc" id="L138">        return ResponseEntity.noContent().build();</span>
+    }
+
+    private GameStateDto toDto(GameState state) {
+<span class="fc" id="L142">        return mapper.toGameState(state, facade.getHud(state.getGameId()));</span>
+    }
+
+    private static Direction parseDirection(String value) {
+        try {
+<span class="fc" id="L147">            return Direction.valueOf(value.trim().toUpperCase(Locale.ROOT));</span>
+<span class="fc" id="L148">        } catch (IllegalArgumentException ex) {</span>
+<span class="fc" id="L149">            throw new IllegalArgumentException(&quot;Invalid direction: &quot; + value);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

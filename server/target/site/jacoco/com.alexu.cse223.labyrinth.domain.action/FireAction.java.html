@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FireAction.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.action</a> &gt; <span class="el_source">FireAction.java</span></div><h1>FireAction.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.action;
+
+import com.alexu.cse223.labyrinth.domain.events.RiftFiredEvent;
+import com.alexu.cse223.labyrinth.domain.model.Direction;
+import com.alexu.cse223.labyrinth.domain.model.Enemy;
+import com.alexu.cse223.labyrinth.domain.model.GameState;
+import com.alexu.cse223.labyrinth.domain.model.Hero;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import com.alexu.cse223.labyrinth.domain.rules.DepthsConfig;
+import com.alexu.cse223.labyrinth.domain.rules.TurnContext;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/** Command FIRE: the Rift Gun. Gems charge it; the bolt banishes the first enemy along the hero's facing. */
+public final class FireAction implements HeroAction {
+    private final DepthsConfig cfg;
+
+    /**
+     * Creates a rift shot along the hero's facing.
+     *
+     * @param spec the player's request (its direction is ignored)
+     * @param cfg  balance numbers (range, minimum banish distance)
+     */
+<span class="fc" id="L28">    public FireAction(ActionSpec spec, DepthsConfig cfg) {</span>
+<span class="fc" id="L29">        this.cfg = cfg;</span>
+<span class="fc" id="L30">    }</span>
+
+    /** @return &quot;FIRE&quot; */
+    @Override
+    public String type() {
+<span class="fc" id="L35">        return &quot;FIRE&quot;;</span>
+    }
+
+    /**
+     * Rejects a shot when the Rift Gun has no charge.
+     *
+     * @param s current game state
+     * @throws IllegalArgumentException if the gun is empty
+     */
+    @Override
+    public void validate(GameState s) {
+<span class="fc bfc" id="L46" title="All 2 branches covered.">        if (s.getHero().getRiftCharges() == 0) {</span>
+<span class="fc" id="L47">            throw new IllegalArgumentException(&quot;Rift Gun is empty: collect a gem&quot;);</span>
+        }
+<span class="fc" id="L49">    }</span>
+
+    /**
+     * Spends one charge (even on a miss, so aiming matters) and fires up to {@code riftRange} cells.
+     * The bolt stops at walls, cracked walls and rubble, flies over wells and loopholes, and hits the
+     * first enemy. A hit enemy is banished to a free FLOOR cell at least {@code riftBanishMin} away,
+     * chosen with the seeded random source, and staggered for 2 turns. Emits {@code RiftFired}.
+     *
+     * @param s current game state
+     * @param c turn context
+     * @return empty: firing never moves the hero
+     */
+    @Override
+    public Optional&lt;Position&gt; execute(GameState s, TurnContext c) {
+<span class="fc" id="L63">        Hero h = s.getHero();</span>
+<span class="fc" id="L64">        Direction d = h.getFacing();</span>
+<span class="fc" id="L65">        Maze m = s.getMaze();</span>
+<span class="fc" id="L66">        h.useRift();</span>
+<span class="fc" id="L67">        List&lt;Position&gt; path = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L68">        Position p = h.getPosition();</span>
+<span class="fc" id="L69">        Enemy target = null;</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        for (int i = 0; i &lt; cfg.riftRange(); i++) {</span>
+<span class="fc" id="L71">            p = p.move(d);</span>
+<span class="pc bpc" id="L72" title="1 of 4 branches missed.">            if (!m.isInBounds(p) || !m.getCell(p).isWalkableByHero()) {</span>
+<span class="fc" id="L73">                break;</span>
+            }
+<span class="fc" id="L75">            path.add(p);</span>
+<span class="fc" id="L76">            Optional&lt;Enemy&gt; e = s.enemyAt(p);</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">            if (e.isPresent()) {</span>
+<span class="fc" id="L78">                target = e.get();</span>
+<span class="fc" id="L79">                break;</span>
+            }
+        }
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        Position impact = path.isEmpty() ? h.getPosition() : path.get(path.size() - 1);</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (target == null) {</span>
+<span class="fc" id="L84">            c.emit(new RiftFiredEvent(s.getGameId(), h.getPosition(), path, impact, &quot;FIZZLE&quot;, null, null));</span>
+<span class="fc" id="L85">            return Optional.empty();</span>
+        }
+
+<span class="fc" id="L88">        Set&lt;Position&gt; taken = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L89">        s.getEnemies().forEach(e -&gt; taken.add(e.getPosition()));</span>
+<span class="fc" id="L90">        taken.add(h.getPosition());</span>
+<span class="fc" id="L91">        s.getActiveGems().forEach(g -&gt; taken.add(g.getPosition()));</span>
+<span class="fc" id="L92">        List&lt;Position&gt; pool = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">        for (Position f : m.getFloorPositions()) {                 // deterministic order, then one seeded pick</span>
+<span class="fc bfc" id="L94" title="All 4 branches covered.">            if (!taken.contains(f) &amp;&amp; h.getPosition().manhattanDistance(f) &gt;= cfg.riftBanishMin()) {</span>
+<span class="fc" id="L95">                pool.add(f);</span>
+            }
+<span class="fc" id="L97">        }</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        if (pool.isEmpty()) {</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">            for (Position f : m.getFloorPositions()) {</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">                if (!taken.contains(f)) {</span>
+<span class="fc" id="L101">                    pool.add(f);</span>
+                }
+<span class="fc" id="L103">            }</span>
+        }
+<span class="fc bfc" id="L105" title="All 2 branches covered.">        Position dest = pool.isEmpty() ? target.getPosition() : pool.get(c.rng().nextInt(pool.size()));</span>
+<span class="fc" id="L106">        target.moveTo(dest);</span>
+<span class="fc" id="L107">        target.stagger(2);</span>
+<span class="fc" id="L108">        c.emit(new RiftFiredEvent(s.getGameId(), h.getPosition(), path, impact, &quot;BANISHED&quot;, target.getId(), dest));</span>
+<span class="fc" id="L109">        return Optional.empty();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

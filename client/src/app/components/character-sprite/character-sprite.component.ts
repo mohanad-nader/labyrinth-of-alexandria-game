@@ -18,6 +18,8 @@ const DIR_NAME: Record<Direction, string> = { UP: 'up', DOWN: 'down', LEFT: 'lef
   selector: 'app-character-sprite',
   standalone: true,
   template: `
+    <div class="facing-arrow" [attr.data-dir]="facing" aria-hidden="true"></div>
+    @if (braced) { <div class="parry-aura" aria-hidden="true"></div> }
     <div class="holder" #holder>
       <img class="ghost" #g3 alt="" /><img class="ghost" #g2 alt="" /><img class="ghost" #g1 alt="" />
       <img class="body" #body alt="Explorer" />
@@ -26,15 +28,23 @@ const DIR_NAME: Record<Direction, string> = { UP: 'up', DOWN: 'down', LEFT: 'lef
       }
     </div>`,
   styles: [`
-    :host { position: absolute; left: 0; top: 0; width: 64px; height: 64px; pointer-events: none; display: block; will-change: transform; }
+    :host { position: absolute; left: 0; top: 0; width: 64px; height: 64px; pointer-events: none; display: block; will-change: transform; z-index: 5; }
     .holder { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); }
     img { position: absolute; left: 0; bottom: 0; image-rendering: auto; user-select: none; -webkit-user-drag: none; }
     .ghost { display: none; }
     .flame { position: absolute; }
+    .facing-arrow { position: absolute; width: 0; height: 0; border: 6px solid transparent; filter: drop-shadow(0 0 4px rgba(255, 196, 64, 0.9)); transition: all 90ms ease; }
+    .facing-arrow[data-dir="UP"]    { left: 50%; top: -2px; transform: translateX(-50%); border-bottom-color: #ffd166; border-top-width: 0; }
+    .facing-arrow[data-dir="DOWN"]  { left: 50%; bottom: -2px; transform: translateX(-50%); border-top-color: #ffd166; border-bottom-width: 0; }
+    .facing-arrow[data-dir="LEFT"]  { top: 50%; left: -2px; transform: translateY(-50%); border-right-color: #ffd166; border-left-width: 0; }
+    .facing-arrow[data-dir="RIGHT"] { top: 50%; right: -2px; transform: translateY(-50%); border-left-color: #ffd166; border-right-width: 0; }
+    .parry-aura { position: absolute; inset: -4px; border-radius: 50%; border: 2px solid #ffd166; box-shadow: 0 0 16px rgba(255, 209, 102, 0.75), inset 0 0 12px rgba(255, 209, 102, 0.35); animation: parryPulse 0.6s ease-in-out infinite alternate; pointer-events: none; }
+    @keyframes parryPulse { from { transform: scale(0.95); opacity: 0.75; } to { transform: scale(1.06); opacity: 1; } }
   `]
 })
 export class CharacterSpriteComponent implements AfterViewInit, OnDestroy {
   @Input() facing: Direction = 'DOWN';
+  @Input() braced = false;
   @ViewChild('holder', { static: true }) holder!: ElementRef<HTMLElement>;
   @ViewChild('body', { static: true }) body!: ElementRef<HTMLImageElement>;
   @ViewChild('g1', { static: true }) g1!: ElementRef<HTMLImageElement>;
@@ -113,10 +123,11 @@ export class CharacterSpriteComponent implements AfterViewInit, OnDestroy {
   }
 
   private play(req: HeroAnimRequest): void {
-    if (req.name === 'walk') return;                       // walking is driven by camera.isMoving, not by the event
-    const anim = this.resolve(req.name);
+    const key = req.name === 'walk' ? `walk_${DIR_NAME[(req.dir as Direction) || this.facing]}` : req.name;
+    const anim = this.resolve(key);
     if (!anim) return;
-    this.override = { req, anim, start: performance.now() };
+    const ms = req.name === 'walk' ? Math.max(req.ms, 170) : req.ms;
+    this.override = { req: { ...req, ms }, anim, start: performance.now() };
   }
 
   /** Name of the loop animation for the current facing. */
@@ -138,7 +149,11 @@ export class CharacterSpriteComponent implements AfterViewInit, OnDestroy {
       anim = this.override.anim;
       const t = (now - this.override.start) / this.override.req.ms;
       idx = Math.min(anim.frames.length - 1, Math.floor(t * anim.frames.length));
-      flip = anim.mirror !== (this.facing === 'LEFT');     // side-view art faces RIGHT; mirror for LEFT
+      if (this.override.req.name === 'walk') {
+        flip = anim.mirror;
+      } else {
+        flip = anim.mirror !== (this.facing === 'LEFT');     // side-view art faces RIGHT; mirror for LEFT
+      }
       this.ghosts(this.override.req.name === 'dash');
     } else {
       this.override = null;
@@ -156,8 +171,18 @@ export class CharacterSpriteComponent implements AfterViewInit, OnDestroy {
     const src = anim.frames[Math.min(idx, anim.frames.length - 1)];
     const img = this.body.nativeElement;
     if (src !== this.shownSrc) { img.src = src; this.shownSrc = src; }
-    const bob = !isOverride && !this.camera.isMoving ? Math.sin(now / 520) * 1 : 0;      // idle breathing
-    img.style.transform = `translateY(${bob}px) scaleX(${flip ? -1 : 1})`;
+    let ox = 0;
+    let oy = !isOverride && !this.camera.isMoving ? Math.sin(now / 520) * 1 : 0;
+    if (isOverride && this.override?.req.name === 'walk') {
+      const t = (now - this.override.start) / this.override.req.ms;
+      oy = -Math.sin(t * Math.PI) * 5;
+    } else if (isOverride && this.override?.req.name === 'strike') {
+      const t = (now - this.override.start) / this.override.req.ms;
+      const lunge = Math.sin(t * Math.PI) * 9;
+      ox = this.facing === 'LEFT' ? -lunge : this.facing === 'RIGHT' ? lunge : 0;
+      oy = this.facing === 'UP' ? -lunge : this.facing === 'DOWN' ? lunge : 0;
+    }
+    img.style.transform = `translate(${ox}px, ${oy}px) scaleX(${flip ? -1 : 1})`;
 
     // hero draw position is the camera's eased position (the lighting layer reads the same numbers)
     const host = this.holder.nativeElement.parentElement as HTMLElement;

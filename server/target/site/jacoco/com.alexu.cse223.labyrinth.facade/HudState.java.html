@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HudState.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.facade</a> &gt; <span class="el_source">HudState.java</span></div><h1>HudState.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.facade;
+
+import com.alexu.cse223.labyrinth.api.dto.HeroStatusDto;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+
+/**
+ * Mutable HUD snapshot maintained per game solely from domain events by {@link HudProjector}.
+ * Access is guarded by the projector, which locks on the instance.
+ */
+public class HudState {
+
+    private int lives;
+    private Position position;
+    private int turnNumber;
+    private double compassBearing;
+    private String compassDirection;
+    private int gemsCollected;
+    private String level;
+    private HeroStatusDto status;
+
+    /**
+     * Constructs an initial HUD projection with no status block.
+     *
+     * @param lives            starting lives
+     * @param position         starting coordinate
+     * @param turnNumber       initial turn
+     * @param compassBearing   initial bearing in degrees
+     * @param compassDirection initial eight-point direction
+     * @param gemsCollected    initial gem count
+     * @param level            level ID
+     */
+    public HudState(int lives, Position position, int turnNumber, double compassBearing,
+<span class="fc" id="L33">                    String compassDirection, int gemsCollected, String level) {</span>
+<span class="fc" id="L34">        this.lives = lives;</span>
+<span class="fc" id="L35">        this.position = position;</span>
+<span class="fc" id="L36">        this.turnNumber = turnNumber;</span>
+<span class="fc" id="L37">        this.compassBearing = compassBearing;</span>
+<span class="fc" id="L38">        this.compassDirection = compassDirection;</span>
+<span class="fc" id="L39">        this.gemsCollected = gemsCollected;</span>
+<span class="fc" id="L40">        this.level = level;</span>
+<span class="fc" id="L41">    }</span>
+
+    /** @return current lives */
+<span class="fc" id="L44">    public int getLives() { return lives; }</span>
+
+    /** @param lives current lives */
+<span class="fc" id="L47">    public void setLives(int lives) { this.lives = lives; }</span>
+
+    /** @return hero position */
+<span class="fc" id="L50">    public Position getPosition() { return position; }</span>
+
+    /** @param position hero position */
+<span class="fc" id="L53">    public void setPosition(Position position) { this.position = position; }</span>
+
+    /** @return current turn */
+<span class="fc" id="L56">    public int getTurnNumber() { return turnNumber; }</span>
+
+    /** @param turnNumber current turn */
+<span class="fc" id="L59">    public void setTurnNumber(int turnNumber) { this.turnNumber = turnNumber; }</span>
+
+    /** @return bearing to the nearest exit in degrees */
+<span class="fc" id="L62">    public double getCompassBearing() { return compassBearing; }</span>
+
+    /** @param compassBearing bearing to the nearest exit in degrees */
+<span class="fc" id="L65">    public void setCompassBearing(double compassBearing) { this.compassBearing = compassBearing; }</span>
+
+    /** @return eight-point direction to the nearest exit */
+<span class="fc" id="L68">    public String getCompassDirection() { return compassDirection; }</span>
+
+    /** @param compassDirection eight-point direction to the nearest exit */
+<span class="fc" id="L71">    public void setCompassDirection(String compassDirection) { this.compassDirection = compassDirection; }</span>
+
+    /** @return gems collected */
+<span class="fc" id="L74">    public int getGemsCollected() { return gemsCollected; }</span>
+
+    /** @param gemsCollected gems collected */
+<span class="fc" id="L77">    public void setGemsCollected(int gemsCollected) { this.gemsCollected = gemsCollected; }</span>
+
+    /** @return difficulty level ID */
+<span class="fc" id="L80">    public String getLevel() { return level; }</span>
+
+    /** @param level difficulty level ID */
+<span class="nc" id="L83">    public void setLevel(String level) { this.level = level; }</span>
+
+    /** @return DEPTHS hero status, or {@code null} in CLASSIC */
+<span class="fc" id="L86">    public HeroStatusDto getStatus() { return status; }</span>
+
+    /** @param status DEPTHS hero status, or {@code null} in CLASSIC */
+<span class="fc" id="L89">    public void setStatus(HeroStatusDto status) { this.status = status; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

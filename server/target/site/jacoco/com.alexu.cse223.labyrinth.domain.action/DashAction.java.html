@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DashAction.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.action</a> &gt; <span class="el_source">DashAction.java</span></div><h1>DashAction.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.action;
+
+import com.alexu.cse223.labyrinth.domain.events.DashedEvent;
+import com.alexu.cse223.labyrinth.domain.model.Direction;
+import com.alexu.cse223.labyrinth.domain.model.Enemy;
+import com.alexu.cse223.labyrinth.domain.model.GameState;
+import com.alexu.cse223.labyrinth.domain.model.Hero;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import com.alexu.cse223.labyrinth.domain.rules.DepthsConfig;
+import com.alexu.cse223.labyrinth.domain.rules.Effects;
+import com.alexu.cse223.labyrinth.domain.rules.TurnContext;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/** Command DASH: the hero leaps exactly two cells, skipping the middle one (wells and loopholes included). */
+public final class DashAction implements HeroAction {
+    private final Direction dir;
+    private final DepthsConfig cfg;
+
+    /**
+     * Creates a dash in the requested direction.
+     *
+     * @param spec the player's request; its direction must be non-null
+     * @param cfg  balance numbers (cooldown, respawn delay, soul cap)
+     * @throws IllegalArgumentException if the direction is null
+     */
+<span class="fc" id="L29">    public DashAction(ActionSpec spec, DepthsConfig cfg) {</span>
+<span class="fc bfc" id="L30" title="All 2 branches covered.">        if (spec.direction() == null) {</span>
+<span class="fc" id="L31">            throw new IllegalArgumentException(&quot;Dash needs a direction&quot;);</span>
+        }
+<span class="fc" id="L33">        this.dir = spec.direction();</span>
+<span class="fc" id="L34">        this.cfg = cfg;</span>
+<span class="fc" id="L35">    }</span>
+
+    /** @return &quot;DASH&quot; */
+    @Override
+    public String type() {
+<span class="fc" id="L40">        return &quot;DASH&quot;;</span>
+    }
+
+    /**
+     * Rejects a dash that is on cooldown, or whose middle or landing cell is off-grid or solid.
+     *
+     * @param s current game state
+     * @throws IllegalArgumentException if the dash is on cooldown or blocked
+     */
+    @Override
+    public void validate(GameState s) {
+<span class="fc" id="L51">        Hero h = s.getHero();</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (h.getDashCooldown() &gt; 0) {</span>
+<span class="fc" id="L53">            throw new IllegalArgumentException(&quot;Dash on cooldown: &quot; + h.getDashCooldown() + &quot; turns&quot;);</span>
+        }
+<span class="fc" id="L55">        Position mid = h.getPosition().move(dir);</span>
+<span class="fc" id="L56">        Position to = mid.move(dir);</span>
+<span class="fc" id="L57">        Maze m = s.getMaze();</span>
+<span class="fc bfc" id="L58" title="All 4 branches covered.">        if (!m.isInBounds(mid) || !m.isInBounds(to)</span>
+<span class="fc bfc" id="L59" title="All 4 branches covered.">                || !m.getCell(mid).isWalkableByHero() || !m.getCell(to).isWalkableByHero()) {</span>
+<span class="fc" id="L60">            throw new IllegalArgumentException(&quot;Dash blocked: both cells ahead must be open&quot;);</span>
+        }
+<span class="fc" id="L62">    }</span>
+
+    /**
+     * Moves the hero two cells and starts the cooldown. A SUN_BLESSED hero slays every enemy on the
+     * jumped cell. Emits {@code Dashed} instead of {@code HeroMoved}; the engine then applies the
+     * landing cell's effects.
+     *
+     * @param s current game state
+     * @param c turn context
+     * @return the landing cell
+     */
+    @Override
+    public Optional&lt;Position&gt; execute(GameState s, TurnContext c) {
+<span class="fc" id="L75">        Hero h = s.getHero();</span>
+<span class="fc" id="L76">        Position from = h.getPosition();</span>
+<span class="fc" id="L77">        Position mid = from.move(dir);</span>
+<span class="fc" id="L78">        Position to = mid.move(dir);</span>
+<span class="fc" id="L79">        List&lt;String&gt; slain = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        if (h.hasEffect(Effects.SUN_BLESSED)) {</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">            for (Enemy e : s.enemiesAt(mid)) {</span>
+<span class="fc" id="L82">                s.slay(e, cfg.respawnDelay());</span>
+<span class="fc" id="L83">                h.addSoul(1, cfg.soulMax());</span>
+<span class="fc" id="L84">                slain.add(e.getId());</span>
+<span class="fc" id="L85">            }</span>
+        }
+<span class="fc" id="L87">        h.moveTo(to);</span>
+<span class="fc" id="L88">        h.setFacing(dir);</span>
+<span class="fc" id="L89">        h.setDashCooldown(cfg.dashCooldown());</span>
+<span class="fc" id="L90">        c.emit(new DashedEvent(s.getGameId(), from, to, mid, slain));</span>
+<span class="fc" id="L91">        return Optional.of(to);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

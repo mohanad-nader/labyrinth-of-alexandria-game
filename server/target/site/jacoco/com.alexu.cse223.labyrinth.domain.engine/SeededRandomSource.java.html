@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SeededRandomSource.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.engine</a> &gt; <span class="el_source">SeededRandomSource.java</span></div><h1>SeededRandomSource.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.engine;
+
+import java.util.Random;
+
+/**
+ * Production {@link RandomSource} backed by a seeded {@link java.util.Random}.
+ * Two instances created with the same seed produce the same sequence of values for the same
+ * sequence of calls, which is what lets a game created with a given seed replay identically.
+ * Not thread-safe by design: each game session owns its own instance.
+ */
+public class SeededRandomSource implements RandomSource {
+    private final Random random;
+
+    /**
+     * Creates a deterministic random generator initialized with the given seed.
+     *
+     * @param seed 64-bit seed value
+     */
+<span class="fc" id="L19">    public SeededRandomSource(long seed) {</span>
+<span class="fc" id="L20">        this.random = new Random(seed);</span>
+<span class="fc" id="L21">    }</span>
+
+    /**
+     * {@inheritDoc}
+     *
+     * @param bound exclusive upper bound (must be positive)
+     * @return random integer from 0 inclusive to {@code bound} exclusive
+     * @throws IllegalArgumentException if {@code bound &lt;= 0}
+     */
+    @Override
+    public int nextInt(int bound) {
+<span class="pc bpc" id="L32" title="1 of 2 branches missed.">        if (bound &lt;= 0) {</span>
+<span class="nc" id="L33">            throw new IllegalArgumentException(&quot;Bound must be positive, got &quot; + bound);</span>
+        }
+<span class="fc" id="L35">        return random.nextInt(bound);</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @return random value in {@code [0.0, 1.0)}
+     */
+    @Override
+    public double nextDouble() {
+<span class="fc" id="L45">        return random.nextDouble();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

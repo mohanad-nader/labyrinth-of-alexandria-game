@@ -16,7 +16,10 @@
     <p class="epilogue" *ngIf="epilogue"><ng-container *ngFor="let line of epilogue">{{ line }}<br></ng-container></p>
 
     <div class="actions">
-      <button type="button" class="btn-primary" (click)="restart()">Replay Same Seed</button>
+      <button *ngIf="isWin && nextStage" type="button" class="btn-primary" [disabled]="advancing" (click)="playNextStage()">
+        {{ advancing ? 'Descending...' : ('Next: ' + nextStage.label + ' →') }}
+      </button>
+      <button type="button" [class]="isWin && nextStage ? 'btn-secondary' : 'btn-primary'" (click)="restart()">Replay Same Seed</button>
       <button type="button" class="btn-secondary" (click)="backToMenu()">Main Menu</button>
     </div>
   </div>

@@ -64,9 +64,9 @@ export class FxOverlayComponent implements AfterViewInit, OnDestroy {
 
   private resize(): void {
     const c = this.canvasRef.nativeElement;
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
-    c.width = Math.floor(window.innerWidth * this.dpr);
-    c.height = Math.floor(window.innerHeight * this.dpr);
+    this.dpr = 1;
+    c.width = window.innerWidth;
+    c.height = window.innerHeight;
   }
 
   // ---------------------------------------------------------------- commands
@@ -189,9 +189,9 @@ export class FxOverlayComponent implements AfterViewInit, OnDestroy {
   private drawScreenFx(ctx: CanvasRenderingContext2D, now: number): void {
     const w = window.innerWidth, h = window.innerHeight;
     if (this.dustStart >= 0) {
-      const t = (now - this.dustStart) / 500;
+      const t = (now - this.dustStart) / 420;
       if (t >= 1) this.dustStart = -1;
-      else { ctx.fillStyle = `rgba(180,170,150,${0.5 * (1 - t)})`; ctx.fillRect(0, 0, w, h); }
+      else { ctx.fillStyle = `rgba(180,170,150,${0.16 * (1 - t)})`; ctx.fillRect(0, 0, w, h); }
     }
     if (this.flashStart >= 0) {
       const t = (now - this.flashStart) / 220;                            // the spec's red flash
@@ -217,7 +217,7 @@ export class FxOverlayComponent implements AfterViewInit, OnDestroy {
     const r = el.getBoundingClientRect();
     const p = profileOf(this.camera.theme).particles;
     this.moteBudget += (p.rate * dt) / 1000 * 3;
-    while (this.moteBudget >= 1 && this.motes.length < 70) {
+    while (this.moteBudget >= 1 && this.motes.length < 28) {
       this.moteBudget -= 1;
       const x = r.left + Math.random() * r.width;
       const base: Mote = { x, y: r.top + Math.random() * r.height, vx: 0, vy: 0, life: 3000 + Math.random() * 3000, age: 0, r: 1 + Math.random() * 1.5, rot: Math.random() * 6 };

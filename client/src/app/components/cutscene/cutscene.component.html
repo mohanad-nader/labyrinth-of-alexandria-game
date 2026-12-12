@@ -8,6 +8,9 @@
     </div>
     <div class="progress"><i *ngFor="let q of script!.panels; let i = index" [class.on]="i <= index"></i></div>
   }
-  <button type="button" class="skip" (click)="skip(); $event.stopPropagation()">Skip ⏭</button>
+  <button type="button" class="skip" (click)="skip(); $event.stopPropagation()">
+    Skip
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-2px;margin-left:3px" aria-hidden="true"><path d="M4 5l10 7-10 7V5zm12 0h3v14h-3V5z"/></svg>
+  </button>
   <div class="tip">Click · Space · Enter: next &nbsp;|&nbsp; hold Esc: skip</div>
 </div>

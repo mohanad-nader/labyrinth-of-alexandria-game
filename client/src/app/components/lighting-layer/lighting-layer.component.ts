@@ -44,9 +44,12 @@ export class LightingLayerComponent implements AfterViewInit, OnDestroy {
   }
 
   private frame(now: number): void {
-    const dt = Math.min(64, now - (this.last || now));
-    this.last = now;
-    this.draw(now, dt);
+    const elapsed = now - (this.last || now);
+    if (elapsed >= 32 || this.camera.isMoving) {
+      const dt = Math.min(64, elapsed);
+      this.last = now;
+      this.draw(now, dt);
+    }
     this.raf = requestAnimationFrame(t => this.frame(t));
   }
 
@@ -91,22 +94,23 @@ export class LightingLayerComponent implements AfterViewInit, OnDestroy {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    // torch glow: additive, tinted by theme, only for torches inside the lamp radius so fire never leaks unseen map
+    // torch glow: gentle additive bloom, smooth deterministic flicker, never washes out tiles
     ctx.globalCompositeOperation = 'lighter';
     const reach = this.radius + 1.5;
     for (const t of this.torches) {
       if (Math.abs(t.x - state.hero.position.x) + Math.abs(t.y - state.hero.position.y) > reach) continue;
       const p = this.camera.toView(t.x, t.y);
-      const r = 2 * TILE * (1 + (Math.random() - 0.5) * 0.3);
+      const pulse = 1 + Math.sin(now / 150 + t.x * 1.7 + t.y * 2.3) * 0.06;
+      const r = 1.65 * TILE * pulse;
       const tg = ctx.createRadialGradient(p.x + TILE / 2, p.y + TILE / 2, 0, p.x + TILE / 2, p.y + TILE / 2, r);
-      tg.addColorStop(0, tint.replace(/[\d.]+\)$/, '0.55)'));
+      tg.addColorStop(0, tint.replace(/[\d.]+\)$/, '0.16)'));
       tg.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = tg;
       ctx.fillRect(p.x - r, p.y - r, r * 2 + TILE, r * 2 + TILE);
     }
-    // warm lamp bloom around the hero
-    const lg = ctx.createRadialGradient(hx, hy, 0, hx, hy, rad * 0.9);
-    lg.addColorStop(0, 'rgba(255,190,100,0.18)');
+    // subtle warm lamp bloom around the hero
+    const lg = ctx.createRadialGradient(hx, hy, 0, hx, hy, rad * 0.85);
+    lg.addColorStop(0, 'rgba(255,190,100,0.08)');
     lg.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = lg;
     ctx.fillRect(0, 0, w, h);

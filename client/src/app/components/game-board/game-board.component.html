@@ -9,8 +9,17 @@
   <div class="board-layout" [ngClass]="'fx-' + (flashEffect$ | async)" [style.--accent]="profile.accent">
     <section class="maze-frame">
       <div class="maze-header">
-        <h2>{{ s.maze.name }}</h2>
-        <span class="hint">Move: arrows / WASD · Shift+dir Dash · J Strike · K Parry · H Focus · L Rift Gun · F fog · R restart</span>
+        <div class="title-group">
+          <span class="stage-pill">{{ stageLabel(s.maze.id) }}</span>
+          <h2>{{ s.maze.name }}</h2>
+        </div>
+        <div class="goal-banner">
+          <span class="goal-dot"></span>
+          <strong>Goal:</strong> Follow the brass compass to the sunlit <b>EXIT</b>
+          @if (s.ruleSet === 'DEPTHS') {
+            <span class="sep">·</span> Bump blocked tile to face it, then <b>J</b> to clear rubble
+          }
+        </div>
       </div>
 
       <div class="viewport-frame" #frame [style.width.px]="camera.viewWidthPx * scale" [style.height.px]="camera.viewHeightPx * scale">
@@ -22,9 +31,12 @@
           <div class="world" #world>
             @for (t of tiles; track t.i) {
               <div [class]="tileCls(t)" [style.left.px]="t.x * 64" [style.top.px]="t.y * 64"
-                   [style.background-image]="t.bg" role="img" [attr.aria-label]="t.vis === 'hidden' ? 'Unexplored' : t.label">
+                   [style.background-image]="t.bg" role="img" [attr.aria-label]="t.vis === 'hidden' ? 'Unexplored' : t.label"
+                   [title]="t.vis === 'hidden' ? '' : (t.cell === 'RUBBLE' ? 'Rubble: face it & press J (Strike) to clear' : t.cell === 'CRACKED_WALL' ? 'Cracked wall: face it & press J with Pickaxe' : '')">
                 @if (t.torch) { <div class="spr torch" [style]="t.torch"></div> }
                 @if (t.brazier) { <div class="spr" [style]="t.brazier"></div> }
+                @if (t.vis === 'lit' && t.cell === 'EXIT') { <span class="tile-tag exit-tag">EXIT</span> }
+                @if (t.vis !== 'hidden' && t.cell === 'RUBBLE') { <span class="tile-tag rubble-tag">J</span> }
               </div>
             }
 
@@ -35,13 +47,22 @@
               <div class="ent" [style]="entStyle(p)" [title]="p.title"><div class="spr off3" [style]="p.style"></div></div>
             }
             @for (e of enemies; track e.key) {
-              <div class="ent enemy" [ngClass]="e.cls" [class.flash]="isFlashing(e.key)" [style]="entStyle(e)" [title]="e.title"><div class="spr" [style]="e.style"></div></div>
+              <div class="ent enemy" [ngClass]="e.cls" [class.flash]="isFlashing(e.key)" [style]="entStyle(e)" [title]="e.title">
+                @if (e.badge) { <span class="ent-badge" [ngClass]="e.badgeCls">{{ e.badge }}</span> }
+                <app-enemy-sprite [staggered]="!!e.staggered" [adjacent]="!!e.adjacent" [faceLeft]="!!e.faceLeft" [posKey]="e.x + ',' + e.y"></app-enemy-sprite>
+              </div>
             }
             @for (e of echoes; track e.key) {
               <div class="ent echo" [style]="entStyle(e)" [title]="e.title">••</div>
             }
 
-            <app-character-sprite [facing]="facing"></app-character-sprite>
+            @if (aimTile; as aim) {
+              <div class="aim-reticle" [ngClass]="'aim-' + aim.kind" [style.left.px]="aim.x * 64" [style.top.px]="aim.y * 64" aria-hidden="true">
+                @if (aim.label) { <span class="aim-key">{{ aim.label }}</span> }
+              </div>
+            }
+
+            <app-character-sprite [facing]="facing" [braced]="braced"></app-character-sprite>
           </div>
 
           <app-lighting-layer [state]="s" [theme]="profile.id" [torches]="torches"
@@ -51,6 +72,25 @@
           <div class="world top" #worldTop>
             @for (h of telegraphs; track h.key) {
               <div class="ent" [style]="entStyle(h)" [title]="h.title"><div class="spr" [style]="h.style"></div></div>
+            }
+          </div>
+
+          <div class="board-overlay-hud" aria-live="polite">
+            <div class="hp-pill">
+              <span class="hp-label">HP</span>
+              <span class="hp-hearts">
+                @for (full of lifeSlots(s); track $index) {
+                  <svg class="hp-heart" [class.empty]="!full" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 21s-7-4.5-9.5-9C.5 8 2.5 4 6.5 4c2.2 0 4 1.2 5.5 3 1.5-1.8 3.3-3 5.5-3 4 0 6 4 4 8-2.5 4.5-9.5 9-9.5 9z"/>
+                  </svg>
+                }
+              </span>
+              <span class="hp-num mono">{{ s.hero.lives }}/{{ s.hero.maxLives }}</span>
+            </div>
+            @if (braced) {
+              <div class="combat-pill braced">PARRY BRACED</div>
+            } @else if (parryWindow && s.ruleSet === 'DEPTHS') {
+              <div class="combat-pill parry-now">GUARDIAN ADJACENT — PARRY [K] OR STRIKE [J]</div>
             }
           </div>
 
@@ -64,12 +104,13 @@
       </div>
 
       <div class="legend">
-        <span><strong class="l-enemy">☠</strong> Sentinel</span>
-        <span><strong class="l-gem">◆</strong> Gem (+1♥, charges Rift Gun)</span>
-        <span><strong class="l-well">◎</strong> Well (-1♥)</span>
-        <span><strong class="l-loop">◈</strong> Loophole</span>
-        <span><strong class="l-exit">⚑</strong> Exit</span>
-        <span><strong class="l-crack">▒</strong> Cracked wall (needs pickaxe)</span>
+        <span class="leg-item"><svg class="l-exit" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21V4m0 0l12 4-12 4"/></svg> Exit (Goal)</span>
+        <span class="leg-item"><svg class="l-enemy" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="10" r="6"/><path d="M9 16v3m6-3v3M9 10h.01M15 10h.01"/></svg> Sentinel</span>
+        <span class="leg-item"><svg class="l-gem" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L4 10l8 12 8-12-8-8z"/></svg> Gem (+1 life / Rift)</span>
+        <span class="leg-item"><svg class="l-well" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg> Well (-1 life)</span>
+        <span class="leg-item"><svg class="l-loop" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7a5 5 0 1 0 5 5"/></svg> Loophole</span>
+        <span class="leg-item"><svg class="l-crack" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3l3 7-3 5 4 6"/></svg> Cracked (Pickaxe+J)</span>
+        <span class="leg-item"><svg class="l-rubble" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 19l4-8 5 3 4-7 5 12H3z"/></svg> Rubble (J)</span>
       </div>
     </section>
 

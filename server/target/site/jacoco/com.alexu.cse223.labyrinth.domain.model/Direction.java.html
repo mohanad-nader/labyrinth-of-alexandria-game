@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Direction.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Labyrinth of Alexandria</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.model</a> &gt; <span class="el_source">Direction.java</span></div><h1>Direction.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.model;
+
+/**
+ * Cardinal movement directions inside the labyrinth grid.
+ * Grid origin (0, 0) is the top-left corner: X increases East (RIGHT), Y increases South (DOWN).
+ */
+<span class="fc" id="L7">public enum Direction {</span>
+<span class="fc" id="L8">    UP(0, -1),</span>
+<span class="fc" id="L9">    DOWN(0, 1),</span>
+<span class="fc" id="L10">    LEFT(-1, 0),</span>
+<span class="fc" id="L11">    RIGHT(1, 0);</span>
+
+    private final int dx;
+    private final int dy;
+
+<span class="fc" id="L16">    Direction(int dx, int dy) {</span>
+<span class="fc" id="L17">        this.dx = dx;</span>
+<span class="fc" id="L18">        this.dy = dy;</span>
+<span class="fc" id="L19">    }</span>
+
+    /**
+     * Returns the horizontal column delta associated with this direction.
+     *
+     * @return -1 for LEFT, +1 for RIGHT, 0 otherwise
+     */
+    public int getDx() {
+<span class="fc" id="L27">        return dx;</span>
+    }
+
+    /**
+     * Returns the vertical row delta associated with this direction.
+     *
+     * @return -1 for UP, +1 for DOWN, 0 otherwise
+     */
+    public int getDy() {
+<span class="fc" id="L36">        return dy;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -11,6 +11,11 @@ public interface HeroAction {
     /** @return action type string, e.g. "MOVE" */
     String type();
 
+    /** @return true if this action advances the turn counter and moves enemies */
+    default boolean consumesTurn() {
+        return true;
+    }
+
     /**
      * Checks legality. Must not mutate anything, so an illegal action costs no turn.
      *

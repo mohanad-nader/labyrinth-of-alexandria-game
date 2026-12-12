@@ -1,7 +1,7 @@
 export type GameStatus = 'IN_PROGRESS' | 'WON' | 'LOST';
 export type Direction = 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';
 export type CellType = 'WALL' | 'FLOOR' | 'ENTRANCE' | 'EXIT' | 'WELL' | 'LOOPHOLE' | 'CRACKED_WALL' | 'RUBBLE';
-export type ActionType = 'MOVE' | 'DASH' | 'STRIKE' | 'PARRY' | 'FOCUS' | 'FIRE';
+export type ActionType = 'MOVE' | 'DASH' | 'STRIKE' | 'PARRY' | 'FOCUS' | 'FIRE' | 'TURN';
 export type Theme = 'CATACOMB' | 'PHARAONIC' | 'GREEK' | 'LIBRARY';
 export type RuleSetId = 'CLASSIC' | 'DEPTHS';
 

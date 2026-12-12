@@ -1,0 +1,59 @@
+{
+  "id": "anubis-praetorian",
+  "frameSize": [
+    256,
+    256
+  ],
+  "anchor": "bottom-center",
+  "facing": "right",
+  "animations": {
+    "idle": {
+      "frames": [
+        "frames/idle_0.png",
+        "frames/idle_1.png",
+        "frames/idle_2.png",
+        "frames/idle_3.png",
+        "frames/idle_4.png",
+        "frames/idle_5.png"
+      ],
+      "fps": 6,
+      "loop": true
+    },
+    "walk": {
+      "frames": [
+        "frames/walk_0.png",
+        "frames/walk_1.png",
+        "frames/walk_2.png",
+        "frames/walk_3.png",
+        "frames/walk_4.png",
+        "frames/walk_5.png"
+      ],
+      "fps": 10,
+      "loop": true
+    },
+    "attack": {
+      "frames": [
+        "frames/attack_0.png",
+        "frames/attack_1.png",
+        "frames/attack_2.png",
+        "frames/attack_3.png",
+        "frames/attack_4.png",
+        "frames/attack_5.png"
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "hurt": {
+      "frames": [
+        "frames/hurt_0.png",
+        "frames/hurt_1.png",
+        "frames/hurt_2.png",
+        "frames/hurt_3.png",
+        "frames/hurt_4.png",
+        "frames/hurt_5.png"
+      ],
+      "fps": 8,
+      "loop": false
+    }
+  }
+}
