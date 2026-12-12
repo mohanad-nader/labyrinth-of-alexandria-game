@@ -1,0 +1,22 @@
+# Maven / Java builds
+server/target/
+target/
+*.class
+*.jar
+*.war
+*.ear
+
+# Angular / Node builds & dependencies
+client/node_modules/
+client/dist/
+client/.angular/
+node_modules/
+dist/
+.angular/
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
