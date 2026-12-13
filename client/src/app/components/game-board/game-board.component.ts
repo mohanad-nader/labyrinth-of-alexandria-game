@@ -140,7 +140,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         if (this.obstacles.length || this.decoy || (this.state?.tutorialStep ?? 0) > 0 || (this.state && this.hasRevealEnemies(this.state))) {
           this.cd.markForCheck();
         }
-      }, 100);
+      }, 155);
     const id = this.route.snapshot.paramMap.get('id');
     if (id) this.gameStateService.loadGame(id);
     this.keyboardSub = this.keyboardService.startListening();
@@ -287,9 +287,9 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       }, 1000);
     }
     if (s.status === 'WON') {
-      this.fx.heroAnim$.next({ name: 'victory', ms: 900 });
+      this.fx.heroAnim$.next({ name: 'victory', ms: 1300 });
     } else if (s.status === 'LOST') {
-      this.fx.heroAnim$.next({ name: 'death', ms: 900 });
+      this.fx.heroAnim$.next({ name: 'death', ms: 1300 });
     }
     this.cd.markForCheck();
   }

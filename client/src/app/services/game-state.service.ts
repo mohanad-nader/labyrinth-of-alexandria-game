@@ -91,7 +91,7 @@ export class GameStateService {
       next: s => {
         this.applyState(s, false);                                   // state renders at once; FX decorate it
         if (spec.type === 'SPECIAL') {
-          this.fx.heroAnim$.next({ name: 'special', ms: 660 });
+          this.fx.heroAnim$.next({ name: 'special', ms: 1050 });
         }
         void this.fx.play(s.events).finally(() => this.drain());
       },

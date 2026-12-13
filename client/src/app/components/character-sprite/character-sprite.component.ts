@@ -145,7 +145,7 @@ export class CharacterSpriteComponent implements AfterViewInit, OnDestroy {
       const seq = this.manifest.special.sequence;
       const anim = this.resolve(seq[0]);
       if (!anim) return;
-      const perMs = Math.max(180, Math.floor(req.ms / seq.length));
+      const perMs = Math.max(280, Math.floor(req.ms / seq.length));
       this.override = { req: { ...req, ms: perMs }, anim, start: performance.now(), queue: seq.slice(1) };
       return;
     }
@@ -197,7 +197,8 @@ export class CharacterSpriteComponent implements AfterViewInit, OnDestroy {
       if (base === 'idle_down' && this.manifest?.idle?.fidgets?.length) {
         if (this.fidgetState.activeFidget) {
           anim = this.resolve(this.fidgetState.activeFidget);
-          const durMs = anim && anim.fps ? (anim.frames.length / anim.fps) * 1000 : 800;
+          const effFps = anim && anim.fps ? anim.fps * 0.7 : 0;
+          const durMs = anim && effFps ? (anim.frames.length / effFps) * 1000 : 1100;
           const elapsed = now - this.fidgetState.fidgetStart;
           if (!anim || elapsed >= durMs) {
             this.fidgetState.activeFidget = null;
@@ -211,7 +212,8 @@ export class CharacterSpriteComponent implements AfterViewInit, OnDestroy {
         } else {
           anim = this.resolve(base);
           if (anim) {
-            const totalFrames = anim.fps && anim.frames.length > 1 ? Math.floor((this.clock / 1000) * anim.fps) : 0;
+            const effFps = anim.fps ? anim.fps * 0.7 : 0;
+            const totalFrames = effFps && anim.frames.length > 1 ? Math.floor((this.clock / 1000) * effFps) : 0;
             const loopIdx = anim.frames.length > 1 ? Math.floor(totalFrames / anim.frames.length) : 0;
             idx = totalFrames % anim.frames.length;
             flip = anim.mirror;
@@ -230,7 +232,8 @@ export class CharacterSpriteComponent implements AfterViewInit, OnDestroy {
         this.fidgetState.activeFidget = null;
         anim = this.resolve(base);
         if (anim) {
-          idx = anim.fps && anim.frames.length > 1 ? Math.floor((this.clock / 1000) * anim.fps) % anim.frames.length : 0;
+          const effFps = anim.fps ? anim.fps * 0.7 : 0;
+          idx = effFps && anim.frames.length > 1 ? Math.floor((this.clock / 1000) * effFps) % anim.frames.length : 0;
           flip = anim.mirror;
         }
       }
