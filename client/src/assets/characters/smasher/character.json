@@ -3,40 +3,24 @@
   "name": "Mohanad",
   "author": "Mohanad",
   "frameSize": [
-    184,
-    208
+    366,
+    414
   ],
   "anchor": "bottom-center",
-  "displayHeightTiles": 1.8,
+  "displayHeightTiles": 1.7452,
   "animations": {
     "walk_down": {
       "frames": [
         "frames/walk_down_0.png",
         "frames/walk_down_1.png",
         "frames/walk_down_2.png",
-        "frames/walk_down_3.png"
+        "frames/walk_down_3.png",
+        "frames/walk_down_4.png",
+        "frames/walk_down_5.png",
+        "frames/walk_down_6.png",
+        "frames/walk_down_7.png"
       ],
-      "fps": 11,
-      "loop": true
-    },
-    "walk_up": {
-      "frames": [
-        "frames/walk_up_0.png",
-        "frames/walk_up_1.png",
-        "frames/walk_up_2.png",
-        "frames/walk_up_3.png"
-      ],
-      "fps": 11,
-      "loop": true
-    },
-    "walk_right": {
-      "frames": [
-        "frames/walk_right_0.png",
-        "frames/walk_right_1.png",
-        "frames/walk_right_2.png",
-        "frames/walk_right_3.png"
-      ],
-      "fps": 11,
+      "fps": 15,
       "loop": true
     },
     "walk_left": {
@@ -44,37 +28,133 @@
         "frames/walk_left_0.png",
         "frames/walk_left_1.png",
         "frames/walk_left_2.png",
-        "frames/walk_left_3.png"
+        "frames/walk_left_3.png",
+        "frames/walk_left_4.png",
+        "frames/walk_left_5.png",
+        "frames/walk_left_6.png",
+        "frames/walk_left_7.png"
       ],
-      "fps": 11,
+      "fps": 15,
+      "loop": true
+    },
+    "walk_right": {
+      "frames": [
+        "frames/walk_right_0.png",
+        "frames/walk_right_1.png",
+        "frames/walk_right_2.png",
+        "frames/walk_right_3.png",
+        "frames/walk_right_4.png",
+        "frames/walk_right_5.png",
+        "frames/walk_right_6.png",
+        "frames/walk_right_7.png"
+      ],
+      "fps": 15,
+      "loop": true
+    },
+    "walk_up": {
+      "frames": [
+        "frames/walk_up_0.png",
+        "frames/walk_up_1.png",
+        "frames/walk_up_2.png",
+        "frames/walk_up_3.png",
+        "frames/walk_up_4.png",
+        "frames/walk_up_5.png",
+        "frames/walk_up_6.png",
+        "frames/walk_up_7.png"
+      ],
+      "fps": 15,
       "loop": true
     },
     "idle_down": {
       "frames": [
-        "frames/walk_down_0.png"
+        "frames/idle_down_0.png",
+        "frames/idle_down_1.png",
+        "frames/idle_down_2.png",
+        "frames/idle_down_3.png",
+        "frames/idle_down_4.png",
+        "frames/idle_down_5.png",
+        "frames/idle_down_6.png",
+        "frames/idle_down_7.png",
+        "frames/idle_down_8.png",
+        "frames/idle_down_9.png",
+        "frames/idle_down_10.png",
+        "frames/idle_down_11.png",
+        "frames/idle_down_12.png",
+        "frames/idle_down_13.png",
+        "frames/idle_down_14.png",
+        "frames/idle_down_15.png"
       ],
-      "fps": 0,
+      "fps": 6,
       "loop": true
     },
-    "idle_up": {
+    "idle_fidget_1": {
       "frames": [
-        "frames/walk_up_0.png"
+        "frames/idle_fidget_1_0.png",
+        "frames/idle_fidget_1_1.png",
+        "frames/idle_fidget_1_2.png",
+        "frames/idle_fidget_1_3.png",
+        "frames/idle_fidget_1_4.png",
+        "frames/idle_fidget_1_5.png",
+        "frames/idle_fidget_1_6.png",
+        "frames/idle_fidget_1_7.png"
       ],
-      "fps": 0,
-      "loop": true
+      "fps": 8,
+      "loop": false
+    },
+    "idle_fidget_2": {
+      "frames": [
+        "frames/idle_fidget_2_0.png",
+        "frames/idle_fidget_2_1.png",
+        "frames/idle_fidget_2_2.png",
+        "frames/idle_fidget_2_3.png",
+        "frames/idle_fidget_2_4.png",
+        "frames/idle_fidget_2_5.png",
+        "frames/idle_fidget_2_6.png",
+        "frames/idle_fidget_2_7.png"
+      ],
+      "fps": 8,
+      "loop": false
     },
     "idle_left": {
       "frames": [
-        "frames/walk_left_0.png"
+        "frames/idle_left_0.png",
+        "frames/idle_left_1.png",
+        "frames/idle_left_2.png",
+        "frames/idle_left_3.png",
+        "frames/idle_left_4.png",
+        "frames/idle_left_5.png",
+        "frames/idle_left_6.png",
+        "frames/idle_left_7.png"
       ],
-      "fps": 0,
+      "fps": 6,
       "loop": true
     },
     "idle_right": {
       "frames": [
-        "frames/walk_right_0.png"
+        "frames/idle_right_0.png",
+        "frames/idle_right_1.png",
+        "frames/idle_right_2.png",
+        "frames/idle_right_3.png",
+        "frames/idle_right_4.png",
+        "frames/idle_right_5.png",
+        "frames/idle_right_6.png",
+        "frames/idle_right_7.png"
       ],
-      "fps": 0,
+      "fps": 6,
+      "loop": true
+    },
+    "idle_up": {
+      "frames": [
+        "frames/idle_up_0.png",
+        "frames/idle_up_1.png",
+        "frames/idle_up_2.png",
+        "frames/idle_up_3.png",
+        "frames/idle_up_4.png",
+        "frames/idle_up_5.png",
+        "frames/idle_up_6.png",
+        "frames/idle_up_7.png"
+      ],
+      "fps": 6,
       "loop": true
     },
     "parry": {
@@ -82,9 +162,13 @@
         "frames/parry_0.png",
         "frames/parry_1.png",
         "frames/parry_2.png",
-        "frames/parry_3.png"
+        "frames/parry_3.png",
+        "frames/parry_4.png",
+        "frames/parry_5.png",
+        "frames/parry_6.png",
+        "frames/parry_7.png"
       ],
-      "fps": 14,
+      "fps": 28,
       "loop": false
     },
     "strike": {
@@ -92,9 +176,13 @@
         "frames/strike_0.png",
         "frames/strike_1.png",
         "frames/strike_2.png",
-        "frames/strike_3.png"
+        "frames/strike_3.png",
+        "frames/strike_4.png",
+        "frames/strike_5.png",
+        "frames/strike_6.png",
+        "frames/strike_7.png"
       ],
-      "fps": 17,
+      "fps": 34,
       "loop": false
     },
     "dash": {
@@ -102,9 +190,13 @@
         "frames/dash_0.png",
         "frames/dash_1.png",
         "frames/dash_2.png",
-        "frames/dash_3.png"
+        "frames/dash_3.png",
+        "frames/dash_4.png",
+        "frames/dash_5.png",
+        "frames/dash_6.png",
+        "frames/dash_7.png"
       ],
-      "fps": 25,
+      "fps": 50,
       "loop": false
     },
     "focus": {
@@ -112,9 +204,13 @@
         "frames/focus_0.png",
         "frames/focus_1.png",
         "frames/focus_2.png",
-        "frames/focus_3.png"
+        "frames/focus_3.png",
+        "frames/focus_4.png",
+        "frames/focus_5.png",
+        "frames/focus_6.png",
+        "frames/focus_7.png"
       ],
-      "fps": 6,
+      "fps": 12,
       "loop": false
     },
     "hurt": {
@@ -122,9 +218,13 @@
         "frames/hurt_0.png",
         "frames/hurt_1.png",
         "frames/hurt_2.png",
-        "frames/hurt_3.png"
+        "frames/hurt_3.png",
+        "frames/hurt_4.png",
+        "frames/hurt_5.png",
+        "frames/hurt_6.png",
+        "frames/hurt_7.png"
       ],
-      "fps": 10,
+      "fps": 20,
       "loop": false
     },
     "blessing": {
@@ -132,19 +232,235 @@
         "frames/blessing_0.png",
         "frames/blessing_1.png",
         "frames/blessing_2.png",
-        "frames/blessing_3.png"
+        "frames/blessing_3.png",
+        "frames/blessing_4.png",
+        "frames/blessing_5.png",
+        "frames/blessing_6.png",
+        "frames/blessing_7.png"
+      ],
+      "fps": 16,
+      "loop": false
+    },
+    "fire": {
+      "frames": [
+        "frames/fire_0.png",
+        "frames/fire_1.png",
+        "frames/fire_2.png",
+        "frames/fire_3.png",
+        "frames/fire_4.png",
+        "frames/fire_5.png",
+        "frames/fire_6.png",
+        "frames/fire_7.png"
+      ],
+      "fps": 40,
+      "loop": false
+    },
+    "death": {
+      "frames": [
+        "frames/death_0.png",
+        "frames/death_1.png",
+        "frames/death_2.png",
+        "frames/death_3.png",
+        "frames/death_4.png",
+        "frames/death_5.png",
+        "frames/death_6.png",
+        "frames/death_7.png"
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "special_start": {
+      "frames": [
+        "frames/special_start_0.png",
+        "frames/special_start_1.png",
+        "frames/special_start_2.png",
+        "frames/special_start_3.png",
+        "frames/special_start_4.png",
+        "frames/special_start_5.png",
+        "frames/special_start_6.png",
+        "frames/special_start_7.png"
+      ],
+      "fps": 30,
+      "loop": false
+    },
+    "special_main": {
+      "frames": [
+        "frames/special_main_0.png",
+        "frames/special_main_1.png",
+        "frames/special_main_2.png",
+        "frames/special_main_3.png",
+        "frames/special_main_4.png",
+        "frames/special_main_5.png",
+        "frames/special_main_6.png",
+        "frames/special_main_7.png"
+      ],
+      "fps": 30,
+      "loop": false
+    },
+    "special_end": {
+      "frames": [
+        "frames/special_end_0.png",
+        "frames/special_end_1.png",
+        "frames/special_end_2.png",
+        "frames/special_end_3.png",
+        "frames/special_end_4.png",
+        "frames/special_end_5.png",
+        "frames/special_end_6.png",
+        "frames/special_end_7.png"
+      ],
+      "fps": 30,
+      "loop": false
+    },
+    "idle_fidget_3": {
+      "frames": [
+        "frames/idle_fidget_3_0.png",
+        "frames/idle_fidget_3_1.png",
+        "frames/idle_fidget_3_2.png",
+        "frames/idle_fidget_3_3.png",
+        "frames/idle_fidget_3_4.png",
+        "frames/idle_fidget_3_5.png",
+        "frames/idle_fidget_3_6.png",
+        "frames/idle_fidget_3_7.png"
       ],
       "fps": 8,
       "loop": false
+    },
+    "victory": {
+      "frames": [
+        "frames/victory_0.png",
+        "frames/victory_1.png",
+        "frames/victory_2.png",
+        "frames/victory_3.png",
+        "frames/victory_4.png",
+        "frames/victory_5.png",
+        "frames/victory_6.png",
+        "frames/victory_7.png"
+      ],
+      "fps": 12,
+      "loop": false
+    }
+  },
+  "idle": {
+    "main": "idle_down",
+    "fidgets": [
+      "idle_fidget_1",
+      "idle_fidget_2",
+      "idle_fidget_3"
+    ],
+    "mainLoopsBeforeFidget": [
+      2,
+      3
+    ],
+    "directional": {
+      "up": "idle_up",
+      "left": "idle_left",
+      "right": "idle_right",
+      "down": "idle_down"
+    }
+  },
+  "hitFrames": {
+    "parry": 4,
+    "strike": 4,
+    "dash": 3,
+    "hurt": 0,
+    "fire": 4
+  },
+  "loopTail": {
+    "blessing": [
+      6,
+      7
+    ]
+  },
+  "special": {
+    "name": "Gem Rift",
+    "unlockAfterTurns": 5,
+    "sequence": [
+      "special_start",
+      "special_main",
+      "special_end"
+    ],
+    "effectFrames": {
+      "gemCrush": [
+        "special_start",
+        7
+      ],
+      "vanish": [
+        "special_main",
+        1
+      ],
+      "appear": [
+        "special_end",
+        0
+      ]
     }
   },
   "fallbacks": {
-    "fire": "strike",
     "death": "hurt",
-    "idle_left": "walk_left",
-    "idle_right": "walk_right",
-    "idle_up": "walk_up",
-    "idle_down": "walk_down"
+    "fire": "strike",
+    "special_start": "focus",
+    "special_main": "focus",
+    "special_end": "focus",
+    "idle_fidget_1": "idle_down",
+    "idle_fidget_2": "idle_down",
+    "idle_fidget_3": "idle_down",
+    "victory": "blessing"
+  },
+  "passive": {
+    "name": "Angelic Insight",
+    "trigger": "respawnAfterDeath",
+    "effect": "revealEnemies",
+    "fx": "insight_pulse"
+  },
+  "props": {
+    "frameSize": [
+      366,
+      372
+    ],
+    "anchor": "bottom-center",
+    "animations": {
+      "insight_pulse": {
+        "frames": [
+          "frames/insight_pulse_0.png",
+          "frames/insight_pulse_1.png",
+          "frames/insight_pulse_2.png",
+          "frames/insight_pulse_3.png",
+          "frames/insight_pulse_4.png",
+          "frames/insight_pulse_5.png",
+          "frames/insight_pulse_6.png",
+          "frames/insight_pulse_7.png"
+        ],
+        "fps": 14,
+        "loop": false
+      },
+      "teleport_out": {
+        "frames": [
+          "frames/teleport_out_0.png",
+          "frames/teleport_out_1.png",
+          "frames/teleport_out_2.png",
+          "frames/teleport_out_3.png",
+          "frames/teleport_out_4.png",
+          "frames/teleport_out_5.png",
+          "frames/teleport_out_6.png",
+          "frames/teleport_out_7.png"
+        ],
+        "fps": 14,
+        "loop": false
+      },
+      "teleport_in": {
+        "frames": [
+          "frames/teleport_in_0.png",
+          "frames/teleport_in_1.png",
+          "frames/teleport_in_2.png",
+          "frames/teleport_in_3.png",
+          "frames/teleport_in_4.png",
+          "frames/teleport_in_5.png",
+          "frames/teleport_in_6.png",
+          "frames/teleport_in_7.png"
+        ],
+        "fps": 14,
+        "loop": false
+      }
+    }
   },
   "role": "The Strategist",
   "ability": "Special [H] (5t): Spend 1 Rift charge to teleport to a random portal. Passive: after losing a life, all enemies are revealed before your next turn."

@@ -60,13 +60,16 @@ export class CharacterSpriteComponent implements AfterViewInit, OnDestroy {
   flameStyle: Record<string, string> = {};
   private raf = 0;
   private subs: Subscription[] = [];
-  private override: { req: HeroAnimRequest; anim: ResolvedAnimation; start: number } | null = null;
+  private override: { req: HeroAnimRequest; anim: ResolvedAnimation; start: number; queue?: string[] } | null = null;
   private cache = new Map<string, ResolvedAnimation>();
   private shownSrc = '';
   private lastFrame = 0;
   private clock = 0;
   private lastNow = 0;
   private imgCache = new Map<string, HTMLImageElement>();
+  private fidgetState: { loopsLeft: number; activeFidget: string | null; fidgetStart: number; lastLoopIdx: number } = {
+    loopsLeft: 2, activeFidget: null, fidgetStart: 0, lastLoopIdx: -1
+  };
 
   constructor(private characters: CharacterService, private fx: FxTimelineService, private camera: CameraService, private sprite: SpriteService, private zone: NgZone) {}
 
@@ -120,6 +123,14 @@ export class CharacterSpriteComponent implements AfterViewInit, OnDestroy {
         if (!this.imgCache.has(url)) { const i = new Image(); i.src = url; this.imgCache.set(url, i); }
       }
     }
+    if (m.props?.animations) {
+      for (const a of Object.values(m.props.animations)) {
+        for (const f of a.frames) {
+          const url = `assets/characters/${m.id}/${f}`;
+          if (!this.imgCache.has(url)) { const i = new Image(); i.src = url; this.imgCache.set(url, i); }
+        }
+      }
+    }
   }
 
   private resolve(name: string): ResolvedAnimation | null {
@@ -130,6 +141,14 @@ export class CharacterSpriteComponent implements AfterViewInit, OnDestroy {
   }
 
   private play(req: HeroAnimRequest): void {
+    if (req.name === 'special' && this.manifest?.special?.sequence?.length) {
+      const seq = this.manifest.special.sequence;
+      const anim = this.resolve(seq[0]);
+      if (!anim) return;
+      const perMs = Math.max(180, Math.floor(req.ms / seq.length));
+      this.override = { req: { ...req, ms: perMs }, anim, start: performance.now(), queue: seq.slice(1) };
+      return;
+    }
     const key = req.name === 'walk' ? `walk_${DIR_NAME[(req.dir as Direction) || this.facing]}` : req.name;
     const anim = this.resolve(key);
     if (!anim) return;
@@ -151,6 +170,15 @@ export class CharacterSpriteComponent implements AfterViewInit, OnDestroy {
     let idx = 0;
     let flip = false;
     let isOverride = false;
+    if (this.override && now - this.override.start >= this.override.req.ms && this.override.queue?.length) {
+      const nextName = this.override.queue[0];
+      const nextAnim = this.resolve(nextName);
+      if (nextAnim) {
+        this.override = { ...this.override, anim: nextAnim, start: now, queue: this.override.queue.slice(1) };
+      } else {
+        this.override = null;
+      }
+    }
     if (this.override && now - this.override.start < this.override.req.ms) {
       isOverride = true;
       anim = this.override.anim;
@@ -165,10 +193,46 @@ export class CharacterSpriteComponent implements AfterViewInit, OnDestroy {
     } else {
       this.override = null;
       this.ghosts(false);
-      anim = this.resolve(this.baseName());
-      if (anim) {
-        idx = anim.fps && anim.frames.length > 1 ? Math.floor((this.clock / 1000) * anim.fps) % anim.frames.length : 0;
-        flip = anim.mirror;
+      const base = this.baseName();
+      if (base === 'idle_down' && this.manifest?.idle?.fidgets?.length) {
+        if (this.fidgetState.activeFidget) {
+          anim = this.resolve(this.fidgetState.activeFidget);
+          const durMs = anim && anim.fps ? (anim.frames.length / anim.fps) * 1000 : 800;
+          const elapsed = now - this.fidgetState.fidgetStart;
+          if (!anim || elapsed >= durMs) {
+            this.fidgetState.activeFidget = null;
+            const [minL, maxL] = this.manifest.idle.mainLoopsBeforeFidget ?? [2, 3];
+            this.fidgetState.loopsLeft = minL + Math.floor(Math.random() * (maxL - minL + 1));
+            anim = this.resolve(base);
+          } else {
+            idx = Math.min(anim.frames.length - 1, Math.floor((elapsed / durMs) * anim.frames.length));
+            flip = anim.mirror;
+          }
+        } else {
+          anim = this.resolve(base);
+          if (anim) {
+            const totalFrames = anim.fps && anim.frames.length > 1 ? Math.floor((this.clock / 1000) * anim.fps) : 0;
+            const loopIdx = anim.frames.length > 1 ? Math.floor(totalFrames / anim.frames.length) : 0;
+            idx = totalFrames % anim.frames.length;
+            flip = anim.mirror;
+            if (loopIdx !== this.fidgetState.lastLoopIdx) {
+              this.fidgetState.lastLoopIdx = loopIdx;
+              this.fidgetState.loopsLeft--;
+              if (this.fidgetState.loopsLeft <= 0) {
+                const fids = this.manifest.idle.fidgets;
+                this.fidgetState.activeFidget = fids[Math.floor(Math.random() * fids.length)];
+                this.fidgetState.fidgetStart = now;
+              }
+            }
+          }
+        }
+      } else {
+        this.fidgetState.activeFidget = null;
+        anim = this.resolve(base);
+        if (anim) {
+          idx = anim.fps && anim.frames.length > 1 ? Math.floor((this.clock / 1000) * anim.fps) % anim.frames.length : 0;
+          flip = anim.mirror;
+        }
       }
     }
     if (!anim) { this.raf = requestAnimationFrame(t => this.frame(t)); return; }

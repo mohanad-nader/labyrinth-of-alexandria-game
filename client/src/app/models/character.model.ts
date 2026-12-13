@@ -24,6 +24,37 @@ export interface CharacterManifest {
   fallbacks: Record<string, string>;
   /** optional [fx, fy] fractions of the frame where the animated lantern_flame sprite is drawn */
   lantern?: [number, number];
+  /** optional idle fidget configuration */
+  idle?: {
+    main: string;
+    fidgets: string[];
+    mainLoopsBeforeFidget: [number, number];
+    directional: Record<string, string>;
+  };
+  /** optional hit frame indices per animation */
+  hitFrames?: Record<string, number>;
+  /** optional tail-loop frame range per animation */
+  loopTail?: Record<string, [number, number]>;
+  /** optional special ability animation sequence */
+  special?: {
+    name: string;
+    unlockAfterTurns?: number;
+    sequence: string[];
+    effectFrames?: Record<string, [string, number]>;
+  };
+  /** optional passive metadata */
+  passive?: {
+    name: string;
+    trigger: string;
+    effect: string;
+    fx?: string;
+  };
+  /** optional prop animations (obstacles, ka decoys, teleport/insight FX) */
+  props?: {
+    frameSize: [number, number];
+    anchor: 'bottom-center';
+    animations: Record<string, CharacterAnimation>;
+  };
 }
 
 export interface ResolvedAnimation {

@@ -41,13 +41,20 @@
             }
 
             @for (o of obstacles; track o.key) {
-              <div class="ent" [style]="pos(o.x, o.y)" [title]="'Obstacle (' + o.turnsLeft + 't left)'">
-                <div class="obstacle-blue"><span>{{ o.turnsLeft }}t</span></div>
+              <div class="ent prop-ent" [style]="pos(o.x, o.y)" [title]="'Sealing Slab (' + o.turnsLeft + 't left)'">
+                <img class="prop-sprite" [src]="'assets/characters/ziad/frames/obstacle_idle_' + (propFrame % 8) + '.png'" alt="Obstacle" draggable="false" />
+                <span class="prop-badge">{{ o.turnsLeft }}t</span>
               </div>
             }
             @if (decoy; as d) {
-              <div class="ent" [style]="pos(d.x, d.y)" [title]="'Decoy (' + d.turnsLeft + 't left)'">
-                <div class="decoy-marker"><span>DECOY {{ d.turnsLeft }}t</span></div>
+              <div class="ent prop-ent" [style]="pos(d.x, d.y)" [title]="'Ka Double (' + d.turnsLeft + 't left)'">
+                <img class="prop-sprite ka-sprite" [src]="'assets/characters/adham/frames/ka_idle_' + (propFrame % 8) + '.png'" alt="Ka Decoy" draggable="false" />
+                <span class="prop-badge ka">{{ d.turnsLeft }}t</span>
+              </div>
+            }
+            @if (hasRevealEnemies(s)) {
+              <div class="ent prop-ent" [style]="pos(s.hero.position.x, s.hero.position.y)" aria-hidden="true">
+                <img class="prop-sprite insight-sprite" [src]="'assets/characters/smasher/frames/insight_pulse_' + (propFrame % 8) + '.png'" alt="" draggable="false" />
               </div>
             }
 
@@ -208,7 +215,7 @@
         @if (tutorialGuide(s); as guide) {
           <aside class="tutorial-dialogue" role="region" aria-label="Tutorial Guide">
             <div class="tut-avatar-box">
-              <img class="tut-avatar" src="assets/game-menu/anubis/frames/idle_0.png" alt="Anubis" draggable="false" />
+              <img class="tut-avatar" [src]="anubisFrameSrc()" alt="Anubis" draggable="false" />
             </div>
             <div class="tut-body">
               <div class="tut-head">

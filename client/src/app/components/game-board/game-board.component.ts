@@ -106,6 +106,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   private clockStart = 0;
   private pausedAt = 0;
   private clockTimer: ReturnType<typeof setInterval> | null = null;
+  private propAnimTimer: ReturnType<typeof setInterval> | null = null;
+  propFrame = 0;
   private lastTurn = 0;
   private lastTutorialStep = 0;
 
@@ -131,8 +133,14 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.statusBanner$ = this.hudService.statusBanner;
   }
 
-  ngOnInit(): void {
-    void this.sprite.load();
+    ngOnInit(): void {
+      void this.sprite.load();
+      this.propAnimTimer = setInterval(() => {
+        this.propFrame = (this.propFrame + 1) % 24;
+        if (this.obstacles.length || this.decoy || (this.state?.tutorialStep ?? 0) > 0 || (this.state && this.hasRevealEnemies(this.state))) {
+          this.cd.markForCheck();
+        }
+      }, 100);
     const id = this.route.snapshot.paramMap.get('id');
     if (id) this.gameStateService.loadGame(id);
     this.keyboardSub = this.keyboardService.startListening();
@@ -163,6 +171,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     cancelAnimationFrame(this.raf);
     if (this.tutNextTimer) clearTimeout(this.tutNextTimer);
     if (this.tutCompassTimer) clearTimeout(this.tutCompassTimer);
+    if (this.propAnimTimer) clearInterval(this.propAnimTimer);
     this.stopClock();
     this.keyboardService.paused = false;
     this.camera.viewportEl = null;
@@ -276,6 +285,11 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         this.tutNextTimer = null;
         this.gameStateService.act({ type: 'TUTORIAL_NEXT' });
       }, 1000);
+    }
+    if (s.status === 'WON') {
+      this.fx.heroAnim$.next({ name: 'victory', ms: 900 });
+    } else if (s.status === 'LOST') {
+      this.fx.heroAnim$.next({ name: 'death', ms: 900 });
     }
     this.cd.markForCheck();
   }
@@ -464,6 +478,15 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   hasStunnedEnemy(s: GameState): boolean {
     return s.enemies.some(e => (e.staggered ?? 0) > 0);
+  }
+
+  hasRevealEnemies(s: GameState): boolean {
+    return (s.hero.effects ?? []).some(e => e.id === 'REVEAL_ENEMIES');
+  }
+
+  anubisFrameSrc(): string {
+    const frames = ['idle_0.png', 'idle_1.png', 'idle_2.png', 'idle_3.png', 'attack_0.png', 'idle_4.png', 'idle_5.png'];
+    return `assets/game-menu/anubis/frames/${frames[this.propFrame % frames.length]}`;
   }
 
   specialTitle(s: GameState): string {

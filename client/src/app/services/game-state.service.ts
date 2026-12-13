@@ -90,6 +90,9 @@ export class GameStateService {
     this.api.act(state.gameId, spec).subscribe({
       next: s => {
         this.applyState(s, false);                                   // state renders at once; FX decorate it
+        if (spec.type === 'SPECIAL') {
+          this.fx.heroAnim$.next({ name: 'special', ms: 660 });
+        }
         void this.fx.play(s.events).finally(() => this.drain());
       },
       error: e => {

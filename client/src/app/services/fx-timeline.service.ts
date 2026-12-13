@@ -17,7 +17,7 @@ export interface SpawnRequest {
 }
 
 export type OverlayCommand = 'rocks' | 'dust' | 'flashRed' | 'desat' | 'vignettePulse';
-export type HeroAnimName = 'strike' | 'dash' | 'parry' | 'focus' | 'hurt' | 'blessing' | 'fire' | 'walk';
+export type HeroAnimName = 'strike' | 'dash' | 'parry' | 'focus' | 'hurt' | 'blessing' | 'fire' | 'walk' | 'special' | 'victory' | 'death';
 
 export interface HeroAnimRequest {
   name: HeroAnimName;
