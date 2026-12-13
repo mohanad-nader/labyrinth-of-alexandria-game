@@ -16,9 +16,9 @@ export const QUALITY_NAMES = ['High', 'Medium', 'Low'] as const;
  */
 @Injectable({ providedIn: 'root' })
 export class QualityService {
-  mode: QualityMode = 'auto';
-  /** Effective level right now. */
-  level: QualityLevel = 1;                    // auto starts at Medium so the first seconds are smooth
+  mode: QualityMode = 0;
+  /** Effective level right now (defaults to High). */
+  level: QualityLevel = 0;
   private acc = 0;
   private n = 0;
   private slowWindows = 0;
@@ -26,8 +26,9 @@ export class QualityService {
   constructor() {
     try {
       const v = localStorage.getItem(KEY);
-      if (v === '0' || v === '1' || v === '2') { this.mode = Number(v) as QualityLevel; this.level = this.mode; }
-    } catch { /* storage blocked: stay on auto */ }
+      if (v === 'auto') { this.mode = 'auto'; this.level = 0; }
+      else if (v === '0' || v === '1' || v === '2') { this.mode = Number(v) as QualityLevel; this.level = this.mode; }
+    } catch { /* storage blocked: stay on High */ }
   }
 
   get ambient(): boolean { return this.level === 0; }
@@ -41,11 +42,11 @@ export class QualityService {
     return this.mode === 'auto' ? `Auto (${QUALITY_NAMES[this.level]})` : QUALITY_NAMES[this.mode];
   }
 
-  /** auto -> High -> Medium -> Low -> auto */
+  /** High -> Medium -> Low -> auto -> High */
   cycle(): void {
     this.mode = this.mode === 'auto' ? 0 : this.mode === 2 ? 'auto' : ((this.mode + 1) as QualityLevel);
-    if (this.mode !== 'auto') this.level = this.mode; else { this.level = 1; this.slowWindows = 0; }
-    try { this.mode === 'auto' ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, String(this.mode)); } catch { /* ignore */ }
+    if (this.mode !== 'auto') this.level = this.mode; else { this.level = 0; this.slowWindows = 0; }
+    try { localStorage.setItem(KEY, String(this.mode)); } catch { /* ignore */ }
   }
 
   /** Fed one frame time per animation frame by the board; steps the level down after two slow ~2 s windows in a row. */
