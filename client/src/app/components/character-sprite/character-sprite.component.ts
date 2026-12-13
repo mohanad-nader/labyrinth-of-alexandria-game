@@ -143,9 +143,9 @@ export class CharacterSpriteComponent implements AfterViewInit, OnDestroy {
   private play(req: HeroAnimRequest): void {
     if (req.name === 'special' && this.manifest?.special?.sequence?.length) {
       const seq = this.manifest.special.sequence;
-      const anim = this.resolve(seq[0]);
+      const anim = this.thinFrames(this.resolve(seq[0]));
       if (!anim) return;
-      const perMs = Math.max(280, Math.floor(req.ms / seq.length));
+      const perMs = Math.max(220, Math.floor(req.ms / seq.length));
       this.override = { req: { ...req, ms: perMs }, anim, start: performance.now(), queue: seq.slice(1) };
       return;
     }
@@ -154,6 +154,11 @@ export class CharacterSpriteComponent implements AfterViewInit, OnDestroy {
     if (!anim) return;
     const ms = req.name === 'walk' ? Math.max(req.ms, 170) : req.ms;
     this.override = { req: { ...req, ms }, anim, start: performance.now() };
+  }
+
+  private thinFrames(anim: ResolvedAnimation | null): ResolvedAnimation | null {
+    if (!anim || anim.frames.length <= 4) return anim;
+    return { ...anim, frames: anim.frames.filter((_, i) => i % 2 === 0) };
   }
 
   /** Name of the loop animation for the current facing. */
@@ -172,7 +177,7 @@ export class CharacterSpriteComponent implements AfterViewInit, OnDestroy {
     let isOverride = false;
     if (this.override && now - this.override.start >= this.override.req.ms && this.override.queue?.length) {
       const nextName = this.override.queue[0];
-      const nextAnim = this.resolve(nextName);
+      const nextAnim = this.thinFrames(this.resolve(nextName));
       if (nextAnim) {
         this.override = { ...this.override, anim: nextAnim, start: now, queue: this.override.queue.slice(1) };
       } else {

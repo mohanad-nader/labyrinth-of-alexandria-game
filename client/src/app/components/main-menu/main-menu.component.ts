@@ -24,6 +24,7 @@ const FALLBACK_HERO = ASSETS + 'characters/explorer-idle-front.png';
 
 /** Presentation only: which pack art belongs to which server maze / difficulty. Unknown ids fall back to a text card. */
 const STAGE_ART: Record<string, string> = {
+  'tutorial': 'tutorial-card.jpg',
   'catacombs-1': 'upper-gallery-card.png',
   'catacombs-2': 'hall-of-caracalla-card.png',
   'catacombs-3': 'great-library-card.png',

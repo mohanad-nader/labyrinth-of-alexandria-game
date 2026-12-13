@@ -1,5 +1,10 @@
 {
+  "default": "ziad",
   "roster": [
+    {
+      "id": "ziad",
+      "path": "ziad/character.json"
+    },
     {
       "id": "smasher",
       "path": "smasher/character.json"
@@ -7,10 +12,6 @@
     {
       "id": "adham",
       "path": "adham/character.json"
-    },
-    {
-      "id": "ziad",
-      "path": "ziad/character.json"
     },
     {
       "id": "badr",

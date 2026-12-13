@@ -42,7 +42,9 @@ public final class TutorialDirector {
         state.setDecoy(null);
 
         Hero hero = state.getHero();
-        hero.setCharacterId("smasher");
+        if (hero.getCharacterId().isBlank()) {
+            hero.setCharacterId("ziad");
+        }
         hero.setPickaxeCharges(0);
         while (hero.getRiftCharges() > 0) {
             hero.useRift();
@@ -159,7 +161,11 @@ public final class TutorialDirector {
                 hero.moveTo(new Position(3, 3));
                 hero.setFacing(Direction.RIGHT);
                 hero.setSpecialCooldown(0);
+                hero.setPickaxeCharges(1);
                 hero.addRift(1, 3);
+                if (hero.isCharacter("omar")) {
+                    maze.getCell(new Position(4, 3)).resetType(CellType.WALL);
+                }
                 maze.getCell(new Position(7, 3)).resetType(CellType.LOOPHOLE);
                 maze.getCell(new Position(9, 5)).resetType(CellType.LOOPHOLE);
                 maze.getCell(new Position(7, 3)).setPairedLoophole(maze.getCell(new Position(9, 5)));

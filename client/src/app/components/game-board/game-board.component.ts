@@ -590,7 +590,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       };
       case 9: return {
         speech: 'Each hero has their own Special Ability (available after 5 turns). Press H to activate it!',
-        task: 'Press H to activate Mohanad\'s Special Ability and complete the Tutorial.'
+        task: 'Press H to activate your Special Ability and complete the Tutorial.'
       };
       default: return null;
     }

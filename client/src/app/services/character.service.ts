@@ -11,7 +11,7 @@ const STORAGE_KEY = 'labyrinth.character';
  */
 @Injectable({ providedIn: 'root' })
 export class CharacterService {
-  readonly selected$ = new BehaviorSubject<string>(this.readSaved() ?? 'smasher') /* roster "default" is applied in roster() when nothing is saved */;
+  readonly selected$ = new BehaviorSubject<string>(this.readSaved() ?? 'ziad') /* roster "default" is applied in roster() when nothing is saved */;
   private cache = new Map<string, CharacterManifest>();
   private rosterPromise: Promise<CharacterManifest[]> | null = null;
   /** Filled once the roster has loaded, so a re-created screen can render it on its very first frame (no empty flash). */
