@@ -9,7 +9,7 @@ const CW: Record<Direction, Direction> = { UP: 'RIGHT', RIGHT: 'DOWN', DOWN: 'LE
 const CCW: Record<Direction, Direction> = { UP: 'LEFT', LEFT: 'DOWN', DOWN: 'RIGHT', RIGHT: 'UP' };
 
 /**
- * Keys: arrows / WASD move, Alt+dir or Q/E turn in place, Shift + direction DASH, J STRIKE, K PARRY, H FOCUS, L FIRE (Rift Gun), F flare map, R restart.
+ * Keys: arrows / WASD move, Alt+dir or Q/E turn in place, Shift + direction DASH, J STRIKE, K PARRY, H SPECIAL, L FIRE (Rift Gun), R restart.
  * This class only translates keys to an ActionSpec; the server decides whether the action is legal.
  */
 @Injectable({ providedIn: 'root' })
@@ -41,7 +41,6 @@ export class KeyboardService {
       case 'k': return { type: 'PARRY' };
       case 'h': return { type: 'SPECIAL' };
       case 'l': return { type: 'FIRE' };
-      case 'g': return { type: 'FOCUS' };
       default: return null;
     }
   }
@@ -51,7 +50,7 @@ export class KeyboardService {
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return false;
     const k = e.key.toLowerCase();
-    return this.actionFor(e) !== null || ['r', 'f', 'q', 'e'].includes(k);
+    return this.actionFor(e) !== null || ['r', 'q', 'e'].includes(k);
   }
 
   startListening(): Subscription {
@@ -62,8 +61,6 @@ export class KeyboardService {
       const k = event.key.toLowerCase();
       if (k === 'r') {
         this.gameStateService.restart();
-      } else if (k === 'f') {
-        this.mazeRender.toggleFlare();
       } else if (k === 'q' || k === 'e') {
         const cur = this.gameStateService.snapshot?.hero.facing ?? 'DOWN';
         this.gameStateService.act({ type: 'TURN', direction: k === 'e' ? CW[cur] : CCW[cur] });

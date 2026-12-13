@@ -36,10 +36,6 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V7l8-4z"/></svg>
         Parry
       </button>
-      <button type="button" class="act-btn" (click)="act({ type: 'FOCUS' })" aria-label="Focus (G)">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
-        Focus
-      </button>
       <button type="button" class="act-btn lapis" (click)="act({ type: 'FIRE' })" [disabled]="st.riftCharges === 0" aria-label="Fire Rift Gun (L)">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
         Fire
