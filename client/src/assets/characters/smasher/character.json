@@ -84,7 +84,7 @@
         "frames/idle_down_14.png",
         "frames/idle_down_15.png"
       ],
-      "fps": 6,
+      "fps": 3,
       "loop": true
     },
     "idle_fidget_1": {
@@ -98,7 +98,7 @@
         "frames/idle_fidget_1_6.png",
         "frames/idle_fidget_1_7.png"
       ],
-      "fps": 8,
+      "fps": 5,
       "loop": false
     },
     "idle_fidget_2": {
@@ -112,7 +112,7 @@
         "frames/idle_fidget_2_6.png",
         "frames/idle_fidget_2_7.png"
       ],
-      "fps": 8,
+      "fps": 5,
       "loop": false
     },
     "idle_left": {
@@ -126,7 +126,7 @@
         "frames/idle_left_6.png",
         "frames/idle_left_7.png"
       ],
-      "fps": 6,
+      "fps": 3,
       "loop": true
     },
     "idle_right": {
@@ -140,7 +140,7 @@
         "frames/idle_right_6.png",
         "frames/idle_right_7.png"
       ],
-      "fps": 6,
+      "fps": 3,
       "loop": true
     },
     "idle_up": {
@@ -154,7 +154,7 @@
         "frames/idle_up_6.png",
         "frames/idle_up_7.png"
       ],
-      "fps": 6,
+      "fps": 3,
       "loop": true
     },
     "parry": {
@@ -322,7 +322,7 @@
         "frames/idle_fidget_3_6.png",
         "frames/idle_fidget_3_7.png"
       ],
-      "fps": 8,
+      "fps": 5,
       "loop": false
     },
     "victory": {

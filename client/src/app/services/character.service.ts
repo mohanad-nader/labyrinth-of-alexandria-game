@@ -3,7 +3,7 @@ import { BehaviorSubject } from 'rxjs';
 import { CharacterManifest, ResolvedAnimation } from '../models/character.model';
 
 export const CHARACTERS_ROOT = 'assets/characters';
-const STORAGE_KEY = 'labyrinth.character';
+const STORAGE_KEY = 'labyrinth.character.v2';
 
 /**
  * Characters are cosmetic and client-side. A character = a folder of frames + a manifest; the choice is stored in the
