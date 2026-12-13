@@ -2,6 +2,7 @@
   "id": "omar",
   "name": "Omar",
   "author": "Omar",
+  "portrait": "portrait",
   "frameSize": [
     180,
     206
@@ -9,6 +10,13 @@
   "anchor": "bottom-center",
   "displayHeightTiles": 1.7327,
   "animations": {
+    "portrait": {
+      "frames": [
+        "frames/portrait_hd.png"
+      ],
+      "fps": 1,
+      "loop": false
+    },
     "walk_down": {
       "frames": [
         "frames/walk_down_0.png",

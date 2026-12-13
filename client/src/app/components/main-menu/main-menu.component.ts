@@ -186,7 +186,7 @@ export class MainMenuComponent implements OnInit, OnDestroy {
     try {
       const roster = await this.characters.roster();
       for (const m of roster) {
-        urls.push(...this.characters.resolve(m, 'idle_down').frames.slice(0, 1));
+        urls.push(...this.characters.resolve(m, m.portrait ?? 'idle_down').frames.slice(0, 1));
         urls.push(...this.characters.resolve(m, 'walk_down').frames);   // hover animation: no first-frame flicker
       }
     } catch { /* the roster component shows its own message */ }

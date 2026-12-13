@@ -2,7 +2,7 @@
   "id": "badr",
   "name": "Badr",
   "author": "Badr",
-  "portrait": "walk_down",
+  "portrait": "portrait",
   "frameSize": [
     180,
     206
@@ -10,6 +10,13 @@
   "anchor": "bottom-center",
   "displayHeightTiles": 1.8771,
   "animations": {
+    "portrait": {
+      "frames": [
+        "frames/portrait_hd.png"
+      ],
+      "fps": 1,
+      "loop": false
+    },
     "walk_down": {
       "frames": [
         "frames/walk_down_0.png",
