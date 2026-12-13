@@ -31,8 +31,8 @@
     </header>
 
     <nav class="utility" aria-label="Menu utilities">
-      <button type="button" class="icon-btn" (click)="toggleMute()" [attr.aria-pressed]="muted" [title]="muted ? 'Sound off' : 'Sound on'" aria-label="Toggle sound">
-        <img [src]="A + 'icons/settings.png'" alt="" [class.dim]="muted">
+      <button type="button" class="icon-btn" (click)="togglePopover('options')" [attr.aria-expanded]="popover === 'options'" title="Options" aria-label="Options">
+        <img [src]="A + 'icons/settings.png'" alt="">
       </button>
       <button type="button" class="icon-btn" (click)="togglePopover('help')" [attr.aria-expanded]="popover === 'help'" title="How to play" aria-label="How to play">
         <img [src]="A + 'icons/help.png'" alt="">
@@ -42,8 +42,37 @@
       </button>
     </nav>
 
-    <aside *ngIf="popover" class="popover" role="dialog" [attr.aria-label]="popover === 'help' ? 'How to play' : 'About'">
+    <aside *ngIf="popover" class="popover" role="dialog" [attr.aria-label]="popover === 'options' ? 'Options' : popover === 'help' ? 'How to play' : 'About'">
       <button type="button" class="popover-close" (click)="popover = null" aria-label="Close">×</button>
+      <ng-container *ngIf="popover === 'options'">
+        <h2>Options</h2>
+        <div class="options-list">
+          <div class="opt-row">
+            <span>Sound</span>
+            <button type="button" class="opt-btn" [class.off]="muted" (click)="toggleMute()">
+              {{ muted ? 'Off' : 'On' }}
+            </button>
+          </div>
+          <div class="opt-row">
+            <span>Fog of War</span>
+            <button type="button" class="opt-btn" [class.off]="mazeRender.flareMap" (click)="toggleFog()">
+              {{ mazeRender.flareMap ? 'Off' : 'On' }}
+            </button>
+          </div>
+          <div class="opt-row">
+            <span>Quality</span>
+            <button type="button" class="opt-btn" (click)="cycleQuality()">
+              {{ quality.label }}
+            </button>
+          </div>
+          <div class="opt-row">
+            <span>Controls</span>
+            <button type="button" class="opt-btn primary" (click)="openKeybinds()">
+              Keybinds...
+            </button>
+          </div>
+        </div>
+      </ng-container>
       <ng-container *ngIf="popover === 'help'">
         <h2>How to play</h2>
         <ul>
@@ -157,5 +186,40 @@
         <img [src]="A + 'controls/story-replay-cta.png'" alt="" draggable="false">
       </button>
     </ng-container>
+  </div>
+
+  <!-- ============ KEYBINDS MODAL ============ -->
+  <div *ngIf="keybindsOpen" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Controls and Keybinds">
+    <div class="keybinds-modal">
+      <div class="kb-header">
+        <img class="kb-crest" [src]="A + 'props/winged-scarab-crest.png'" alt="" draggable="false">
+        <h2>Controls &amp; Keybinds</h2>
+        <button type="button" class="popover-close" (click)="closeKeybinds()" aria-label="Close">×</button>
+      </div>
+      <p class="kb-hint">Click any control, then press a key to bind it. Press <kbd>Esc</kbd> while listening to clear.</p>
+      <div *ngIf="conflictMessage" class="kb-conflict" role="alert">
+        {{ conflictMessage }}
+      </div>
+      <div class="kb-list">
+        <div *ngFor="let action of keybindOrder" class="kb-row" [class.shake]="conflictAction === action" [class.listening]="listeningAction === action">
+          <span class="kb-label">{{ keybindLabels[action] }}</span>
+          <button type="button" class="kb-key-btn"
+                  [class.listening]="listeningAction === action"
+                  [class.unbound]="!keyboard.getBindings()[action]"
+                  (click)="startListeningKey(action)">
+            <ng-container *ngIf="listeningAction === action; else showKey">
+              Press any key... (Esc to clear)
+            </ng-container>
+            <ng-template #showKey>
+              {{ keyboard.formatKey(keyboard.getBindings()[action]) }}
+            </ng-template>
+          </button>
+        </div>
+      </div>
+      <div class="kb-footer">
+        <button type="button" class="opt-btn" (click)="resetKeybinds()">Reset Defaults</button>
+        <button type="button" class="opt-btn primary" (click)="closeKeybinds()">Done</button>
+      </div>
+    </div>
   </div>
 </div>

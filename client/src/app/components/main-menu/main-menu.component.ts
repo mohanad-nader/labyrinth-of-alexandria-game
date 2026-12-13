@@ -13,6 +13,14 @@ import { CharacterService } from '../../services/character.service';
 import { GameApiService } from '../../services/game-api.service';
 import { GameStateService } from '../../services/game-state.service';
 import { SoundService } from '../../services/sound.service';
+import { QualityService } from '../../services/quality.service';
+import { MazeRenderService } from '../../services/maze-render.service';
+import {
+  KEYBIND_LABELS,
+  KEYBIND_ORDER,
+  KeybindAction,
+  KeyboardService
+} from '../../services/keyboard.service';
 import { CharacterSelectComponent } from '../character-select/character-select.component';
 import { parseSeed } from '../../util/seed';
 
@@ -73,7 +81,13 @@ export class MainMenuComponent implements OnInit, OnDestroy {
   heroAbility = '';
   heroTint = '';
   muted = false;
-  popover: 'help' | 'info' | null = null;
+  popover: 'options' | 'help' | 'info' | null = null;
+  keybindsOpen = false;
+  listeningAction: KeybindAction | null = null;
+  conflictAction: KeybindAction | null = null;
+  conflictMessage = '';
+  readonly keybindOrder = KEYBIND_ORDER;
+  readonly keybindLabels = KEYBIND_LABELS;
   worldTransform = '';
   uiTransform = '';
 
@@ -87,6 +101,9 @@ export class MainMenuComponent implements OnInit, OnDestroy {
     private spriteSheets: SpriteService,
     private characters: CharacterService,
     private sound: SoundService,
+    public quality: QualityService,
+    public mazeRender: MazeRenderService,
+    public keyboard: KeyboardService,
     private host: ElementRef<HTMLElement>,
     private zone: NgZone
   ) {
@@ -201,9 +218,9 @@ export class MainMenuComponent implements OnInit, OnDestroy {
 
   // ---- page flow ----
 
-  play(): void { this.step = 2; }
-  next(): void { this.step = 3; }
-  back(): void { this.step = this.step === 3 ? 2 : 1; }
+  play(): void { this.sound.playMenuClick(); this.step = 2; }
+  next(): void { this.sound.playMenuClick(); this.step = 3; }
+  back(): void { this.sound.playMenuClick(); this.step = this.step === 3 ? 2 : 1; }
 
   /** Enter inside the form: advance on page 2, start on page 3. */
   onSubmit(): void {
@@ -218,15 +235,98 @@ export class MainMenuComponent implements OnInit, OnDestroy {
 
   toggleMute(): void {
     this.muted = this.sound.toggleMute();
+    if (!this.muted) this.sound.playMenuClick();
   }
 
-  togglePopover(which: 'help' | 'info'): void {
+  toggleFog(): void {
+    this.mazeRender.toggleFlare();
+    this.sound.playMenuClick();
+  }
+
+  cycleQuality(): void {
+    this.quality.cycle();
+    this.sound.playMenuClick();
+  }
+
+  togglePopover(which: 'options' | 'help' | 'info'): void {
+    this.sound.playMenuClick();
     this.popover = this.popover === which ? null : which;
   }
 
-  @HostListener('document:keydown.escape')
-  closePopover(): void {
+  openKeybinds(): void {
+    this.sound.playMenuClick();
     this.popover = null;
+    this.keybindsOpen = true;
+    this.listeningAction = null;
+    this.conflictAction = null;
+    this.conflictMessage = '';
+  }
+
+  closeKeybinds(): void {
+    this.sound.playMenuClick();
+    this.keybindsOpen = false;
+    this.listeningAction = null;
+    this.conflictAction = null;
+    this.conflictMessage = '';
+  }
+
+  startListeningKey(action: KeybindAction): void {
+    this.sound.playMenuClick();
+    this.listeningAction = action;
+    this.conflictAction = null;
+    this.conflictMessage = '';
+  }
+
+  resetKeybinds(): void {
+    this.keyboard.resetDefaults();
+    this.listeningAction = null;
+    this.conflictAction = null;
+    this.conflictMessage = '';
+    this.sound.playMenuClick();
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onKeyDown(event: KeyboardEvent): void {
+    if (this.keybindsOpen && this.listeningAction) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.key === 'Escape') {
+        this.keyboard.clearBinding(this.listeningAction);
+        this.listeningAction = null;
+        this.conflictAction = null;
+        this.conflictMessage = '';
+        this.sound.playMenuClick();
+        return;
+      }
+      if (['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) {
+        return;
+      }
+      const res = this.keyboard.setBinding(this.listeningAction, event.key);
+      if (!res.ok && res.conflictWith) {
+        this.conflictAction = this.listeningAction;
+        this.conflictMessage = `'${this.keyboard.formatKey(event.key)}' is already bound to ${KEYBIND_LABELS[res.conflictWith]}!`;
+        this.sound.playBump();
+        setTimeout(() => {
+          if (this.conflictAction === this.listeningAction) {
+            this.conflictAction = null;
+          }
+        }, 450);
+        return;
+      }
+      this.listeningAction = null;
+      this.conflictAction = null;
+      this.conflictMessage = '';
+      this.sound.playMenuClick();
+      return;
+    }
+
+    if (event.key === 'Escape') {
+      if (this.keybindsOpen) {
+        this.closeKeybinds();
+      } else {
+        this.popover = null;
+      }
+    }
   }
 
   // ---- art lookups ----
@@ -259,10 +359,12 @@ export class MainMenuComponent implements OnInit, OnDestroy {
   // ---- actions (unchanged behaviour) ----
 
   rollSeed(): void {
+    this.sound.playMenuClick();
     this.seedInput = String(Math.floor(Math.random() * 1_000_000));
   }
 
   replayStory(): void {
+    this.sound.playMenuClick();
     // replay never touches the "seen" flag
     void this.router.navigate(['/story/intro'], { queryParams: { replay: 1 } });
   }

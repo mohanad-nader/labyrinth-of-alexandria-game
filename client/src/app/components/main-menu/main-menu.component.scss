@@ -192,3 +192,206 @@ input:focus-visible { outline: 2px solid $gold; outline-offset: 1px; }
 .hero { animation: heroIn .2s ease-out, bob 3.2s ease-in-out .2s infinite; }
 .desc-box { min-height: 124px; }
 .panel { animation-delay: .12s; }
+
+/* ---- Options popover ---- */
+.options-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.opt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 15px;
+  color: #efe2c0;
+}
+
+.opt-btn {
+  min-width: 112px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid #8c6d32;
+  background: linear-gradient(180deg, #2d2416, #1b150c);
+  color: #f4d68c;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+
+  &:hover {
+    border-color: #d9a74a;
+    transform: translateY(-1px);
+  }
+
+  &.off {
+    color: #9b8e75;
+    border-color: #4f422b;
+    background: linear-gradient(180deg, #1d1810, #120e09);
+  }
+
+  &.primary {
+    background: linear-gradient(180deg, #8b6220, #5c3e10);
+    border-color: #e3b454;
+    color: #fff3d1;
+  }
+}
+
+/* ---- Keybinds modal ---- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(8, 6, 4, 0.78);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.keybinds-modal {
+  position: relative;
+  width: min(540px, 95vw);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 26px;
+  border-radius: 12px;
+  border: 2px solid #b88a36;
+  background: radial-gradient(circle at top, #2a2013 0%, #15100a 85%);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.85), inset 0 0 24px rgba(212, 162, 68, 0.14);
+  color: #f4e7c8;
+}
+
+.kb-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+
+  h2 {
+    margin: 0;
+    font-size: 22px;
+    color: #f5cf76;
+    letter-spacing: 0.4px;
+  }
+
+  .kb-crest {
+    width: 34px;
+    height: auto;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
+  }
+}
+
+.kb-hint {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: #c6b693;
+
+  kbd {
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid #7c6335;
+    background: #221a10;
+    color: #f4d68c;
+    font-size: 12px;
+  }
+}
+
+.kb-conflict {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid #e05252;
+  background: rgba(160, 32, 32, 0.28);
+  color: #ffb4b4;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.kb-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 4px;
+  margin-bottom: 16px;
+}
+
+.kb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: rgba(255, 232, 175, 0.04);
+  border: 1px solid rgba(184, 138, 54, 0.25);
+
+  &.listening {
+    border-color: #f0b849;
+    background: rgba(240, 184, 73, 0.1);
+  }
+
+  &.shake {
+    animation: kb-shake 0.38s ease-in-out;
+    border-color: #e05252;
+  }
+}
+
+.kb-label {
+  font-size: 14px;
+  color: #efe2c0;
+}
+
+.kb-key-btn {
+  min-width: 170px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #8c6d32;
+  background: #1b150c;
+  color: #f5cf76;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.15s ease, background 0.15s ease;
+
+  &:hover {
+    border-color: #e3b454;
+  }
+
+  &.listening {
+    border-color: #ffd36b;
+    background: #3a2b13;
+    color: #fff3d1;
+  }
+
+  &.unbound {
+    color: #8b7e65;
+    border-style: dashed;
+  }
+}
+
+.kb-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(184, 138, 54, 0.25);
+}
+
+@keyframes kb-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}

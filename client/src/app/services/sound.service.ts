@@ -12,6 +12,7 @@ export class SoundService {
   }
 
   playStep(): void     { this.tone(160, 0.05, 'triangle', 0.06); }
+  playMenuClick(): void { this.tone(520, 0.045, 'triangle', 0.07); }
   playBump(): void     { this.tone(95,  0.09, 'sawtooth', 0.08); }
   playGem(): void      { this.tone(660, 0.09, 'sine', 0.12); setTimeout(() => this.tone(880, 0.14, 'sine', 0.12), 70); }
   playTeleport(): void { this.tone(420, 0.12, 'sine', 0.1); setTimeout(() => this.tone(720, 0.18, 'triangle', 0.1), 80); }
