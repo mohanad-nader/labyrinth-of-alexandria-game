@@ -30,10 +30,10 @@ public final class ActionRegistry {
         return new ActionRegistry()
             .register("MOVE", MoveAction::new)
             .register("DASH", spec -> new DashAction(spec, cfg))
-            .register("STRIKE", spec -> new StrikeAction(spec, cfg))
-            .register("PARRY", spec -> new ParryAction(spec, cfg))
+            .register("STRIKE", spec -> new StrikeAction(cfg))
+            .register("PARRY", spec -> new ParryAction(cfg))
             .register("FOCUS", spec -> new FocusAction(spec, cfg))
-            .register("FIRE", spec -> new FireAction(spec, cfg));
+            .register("FIRE", spec -> new FireAction(cfg));
     }
 
     /**

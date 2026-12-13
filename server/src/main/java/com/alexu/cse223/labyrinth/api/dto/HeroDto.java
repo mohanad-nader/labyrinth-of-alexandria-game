@@ -20,6 +20,8 @@ public class HeroDto {
     private final int pickaxeCharges;
     private final int dashCooldown;
     private final int parryCooldown;
+    private final int specialCooldown;
+    private final String characterId;
     private final List<EffectDto> effects;
 
     private HeroDto(Hero hero, DepthsConfig cfg) {
@@ -36,6 +38,8 @@ public class HeroDto {
         this.pickaxeCharges = hero.getPickaxeCharges();
         this.dashCooldown = hero.getDashCooldown();
         this.parryCooldown = hero.getParryCooldown();
+        this.specialCooldown = hero.getSpecialCooldown();
+        this.characterId = hero.getCharacterId();
         this.effects = hero.getEffects().entrySet().stream()
             .map(e -> new EffectDto(e.getKey(), e.getValue()))
             .toList();
@@ -90,6 +94,12 @@ public class HeroDto {
 
     /** @return turns until PARRY is ready */
     public int getParryCooldown() { return parryCooldown; }
+
+    /** @return turns until SPECIAL ability is ready */
+    public int getSpecialCooldown() { return specialCooldown; }
+
+    /** @return selected character ID */
+    public String getCharacterId() { return characterId; }
 
     /** @return active timed effects */
     public List<EffectDto> getEffects() { return effects; }

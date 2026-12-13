@@ -7,7 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.alexu.cse223.labyrinth.domain.events.RiftFiredEvent.Bolt;
 import com.alexu.cse223.labyrinth.domain.model.Direction;
+import com.alexu.cse223.labyrinth.domain.model.Shove;
 import com.alexu.cse223.labyrinth.domain.model.GameStatus;
 import com.alexu.cse223.labyrinth.domain.model.Hero;
 import com.alexu.cse223.labyrinth.domain.model.Position;
@@ -273,7 +275,8 @@ class GameEventPublisherTest {
             HeroStatusEvent e = new HeroStatusEvent("g", richHero(), CFG);
             assertEquals("HeroStatus", e.getType());
             assertEquals(List.of("soul", "maxSoul", "riftCharges", "riftMax", "lampRadius",
-                                 "pickaxeCharges", "dashCooldown", "parryCooldown", "facing", "effects"), keys(e));
+                                 "pickaxeCharges", "dashCooldown", "parryCooldown",
+                                 "specialCooldown", "characterId", "facing", "effects"), keys(e));
             Map<String, Object> m = e.payload();
             assertEquals(4, m.get("soul"));
             assertEquals(CFG.soulMax(), m.get("maxSoul"));
@@ -355,7 +358,7 @@ class GameEventPublisherTest {
         @Test
         @DisplayName("Struck on an enemy carries enemyId as the fourth key")
         void struckWithEnemy() {
-            StruckEvent e = new StruckEvent("g", p(1, 1), p(2, 1), "ENEMY", "e1");
+            StruckEvent e = new StruckEvent("g", p(1, 1), p(2, 1), "ENEMY", "e1", List.of());
             assertEquals("Struck", e.getType());
             assertEquals(List.of("from", "target", "result", "enemyId"), keys(e));
             assertEquals("e1", e.payload().get("enemyId"));
@@ -363,21 +366,44 @@ class GameEventPublisherTest {
         }
 
         @Test
+        @DisplayName("Struck lists the enemies it knocked back under pushed, and leaves the key out when none moved")
+        void struckWithPushed() {
+            StruckEvent e = new StruckEvent("g", p(1, 1), p(2, 1), "ENEMY", "e1",
+                                            List.of(new Shove("e2", p(3, 1), p(4, 1)), new Shove("e1", p(2, 1), p(3, 1))));
+            assertEquals(List.of("from", "target", "result", "enemyId", "pushed"), keys(e));
+            assertEquals("[{enemyId=e2, from={x=3, y=1}, to={x=4, y=1}}, {enemyId=e1, from={x=2, y=1}, to={x=3, y=1}}]",
+                         e.payload().get("pushed").toString());
+        }
+
+        @Test
         @DisplayName("Struck with no enemy leaves the enemyId key out entirely")
         void struckWithoutEnemy() {
-            StruckEvent e = new StruckEvent("g", p(1, 1), p(2, 1), "WHIFF", null);
+            StruckEvent e = new StruckEvent("g", p(1, 1), p(2, 1), "WHIFF", null, List.of());
             assertEquals(List.of("from", "target", "result"), keys(e));
             assertEquals("{x=2, y=1}", e.payload().get("target").toString());
         }
 
         @Test
-        @DisplayName("RiftFired that banished an enemy carries enemyId and dest")
-        void riftBanished() {
-            RiftFiredEvent e = new RiftFiredEvent("g", p(1, 1), List.of(p(2, 1), p(3, 1)), p(3, 1),
-                                                  "BANISHED", "e1", p(6, 6));
+        @DisplayName("RiftFired carries the origin and one entry per bolt")
+        void riftFired() {
+            RiftFiredEvent e = new RiftFiredEvent("g", p(1, 1), List.of(
+                Bolt.banished(Direction.RIGHT, List.of(p(2, 1), p(3, 1)), p(3, 1), "e1", p(6, 6)),
+                Bolt.fizzled(Direction.UP, List.of(), p(1, 1))));
             assertEquals("RiftFired", e.getType());
-            assertEquals(List.of("from", "path", "impact", "result", "enemyId", "dest"), keys(e));
-            Map<String, Object> m = e.payload();
+            assertEquals(List.of("from", "bolts"), keys(e));
+            assertEquals("{x=1, y=1}", e.payload().get("from").toString());
+            assertEquals(2, ((List<?>) e.payload().get("bolts")).size());
+        }
+
+        @Test
+        @DisplayName("a bolt that banished an enemy carries direction, path, impact, result, enemyId and dest")
+        @SuppressWarnings("unchecked")
+        void riftBoltBanished() {
+            Bolt b = Bolt.banished(Direction.RIGHT, List.of(p(2, 1), p(3, 1)), p(3, 1), "e1", p(6, 6));
+            RiftFiredEvent e = new RiftFiredEvent("g", p(1, 1), List.of(b));
+            Map<String, Object> m = ((List<Map<String, Object>>) e.payload().get("bolts")).get(0);
+            assertEquals(List.of("direction", "path", "impact", "result", "enemyId", "dest"), List.copyOf(m.keySet()));
+            assertEquals("RIGHT", m.get("direction"));
             assertEquals("[{x=2, y=1}, {x=3, y=1}]", m.get("path").toString());
             assertEquals("{x=3, y=1}", m.get("impact").toString());
             assertEquals("BANISHED", m.get("result"));
@@ -386,28 +412,36 @@ class GameEventPublisherTest {
         }
 
         @Test
-        @DisplayName("RiftFired that missed has only from, path, impact and result")
-        void riftFizzle() {
-            RiftFiredEvent e = new RiftFiredEvent("g", p(1, 1), List.of(p(2, 1)), p(2, 1), "FIZZLE", null, null);
-            assertEquals(List.of("from", "path", "impact", "result"), keys(e));
-            assertEquals("FIZZLE", e.payload().get("result"));
+        @DisplayName("a bolt that missed has only direction, path, impact and result")
+        @SuppressWarnings("unchecked")
+        void riftBoltFizzle() {
+            RiftFiredEvent e = new RiftFiredEvent("g", p(1, 1), List.of(Bolt.fizzled(Direction.DOWN, List.of(p(1, 2)), p(1, 2))));
+            Map<String, Object> m = ((List<Map<String, Object>>) e.payload().get("bolts")).get(0);
+            assertEquals(List.of("direction", "path", "impact", "result"), List.copyOf(m.keySet()));
+            assertEquals("FIZZLE", m.get("result"));
         }
 
         @Test
-        @DisplayName("RiftFired into a wall: empty path, impact is the hero's own cell")
-        void riftIntoWall() {
-            RiftFiredEvent e = new RiftFiredEvent("g", p(1, 1), List.of(), p(1, 1), "FIZZLE", null, null);
-            assertEquals("[]", e.payload().get("path").toString());
-            assertEquals("{x=1, y=1}", e.payload().get("impact").toString());
+        @DisplayName("a bolt into a wall: empty path, impact is the hero's own cell")
+        @SuppressWarnings("unchecked")
+        void riftBoltIntoWall() {
+            RiftFiredEvent e = new RiftFiredEvent("g", p(1, 1), List.of(Bolt.fizzled(Direction.UP, List.of(), p(1, 1))));
+            Map<String, Object> m = ((List<Map<String, Object>>) e.payload().get("bolts")).get(0);
+            assertEquals("[]", m.get("path").toString());
+            assertEquals("{x=1, y=1}", m.get("impact").toString());
         }
 
         @Test
-        @DisplayName("RiftFired copies its path list")
-        void riftPathIsCopied() {
+        @DisplayName("RiftFired and its bolts copy the lists they are given")
+        void riftListsAreCopied() {
             List<Position> path = new ArrayList<>(List.of(p(2, 1)));
-            RiftFiredEvent e = new RiftFiredEvent("g", p(1, 1), path, p(2, 1), "FIZZLE", null, null);
+            Bolt b = Bolt.fizzled(Direction.RIGHT, path, p(2, 1));
             path.add(p(3, 1));
-            assertEquals(1, e.getPath().size());
+            assertEquals(1, b.path().size());
+            List<Bolt> bolts = new ArrayList<>(List.of(b));
+            RiftFiredEvent e = new RiftFiredEvent("g", p(1, 1), bolts);
+            bolts.clear();
+            assertEquals(1, e.getBolts().size());
         }
 
         @Test
@@ -416,8 +450,8 @@ class GameEventPublisherTest {
             assertEquals(List.of("pos", "chargesLeft"), keys(new WallBrokenEvent("g", p(2, 2), 1)));
             assertEquals(List.of("pos"), keys(new RubbleClearedEvent("g", p(4, 3))));
             assertTrue(new ParryStanceEvent("g").payload().isEmpty());
-            assertEquals(List.of("enemyId", "from", "to", "turns"),
-                         keys(new ParriedEvent("g", "e1", p(3, 3), p(3, 4), 2)));
+            assertEquals(List.of("enemyId", "pos", "facing", "turns"),
+                         keys(new ParriedEvent("g", "e1", p(3, 3), Direction.DOWN, 2)));
             assertEquals(List.of("enemyId", "pos"), keys(new EnemySlainEvent("g", "e1", p(3, 3))));
             assertEquals(List.of("enemyId", "pos"), keys(new EnemyRespawnedEvent("g", "e1", p(3, 3))));
             assertEquals(List.of("charges", "max", "gemPos"), keys(new ArtifactChargedEvent("g", 1, 3, p(4, 4))));
@@ -438,8 +472,8 @@ class GameEventPublisherTest {
             publisher.publish(new HeroStatusEvent("g", richHero(), CFG));
             publisher.publish(new DashedEvent("g", p(1, 1), p(3, 1), p(2, 1), List.of()));
             publisher.publish(new FocusedEvent("g", 4, 0));
-            publisher.publish(new StruckEvent("g", p(1, 1), p(2, 1), "WHIFF", null));
-            publisher.publish(new RiftFiredEvent("g", p(1, 1), List.of(), p(1, 1), "FIZZLE", null, null));
+            publisher.publish(new StruckEvent("g", p(1, 1), p(2, 1), "WHIFF", null, List.of()));
+            publisher.publish(new RiftFiredEvent("g", p(1, 1), List.of()));
             assertEquals(List.of("HeroStatus", "Dashed", "Focused", "Struck", "RiftFired"),
                          received.stream().map(GameEvent::getType).toList());
             for (GameEvent e : received) {

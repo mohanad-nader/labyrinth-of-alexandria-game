@@ -55,6 +55,30 @@ public class Cell {
     }
 
     /**
+     * Breaks a solid or cracked wall into FLOOR (used by Omar's special ability).
+     *
+     * @throws IllegalStateException if this cell is not WALL or CRACKED_WALL
+     */
+    public void breakToFloor() {
+        if (type != CellType.WALL && type != CellType.CRACKED_WALL) {
+            throw new IllegalStateException("Cannot break " + type + " at " + position);
+        }
+        this.type = CellType.FLOOR;
+    }
+
+    /**
+     * Resets cell terrain directly for tutorial wave transitions.
+     *
+     * @param next new terrain type, non-null
+     */
+    public void resetType(CellType next) {
+        if (next == null) {
+            throw new IllegalArgumentException("CellType must not be null");
+        }
+        this.type = next;
+    }
+
+    /**
      * Indicates whether an enemy guardian may move into this cell.
      * Spec constraint: enemies never enter WALL, WELL, or LOOPHOLE cells.
      *

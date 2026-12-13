@@ -9,6 +9,7 @@ import com.alexu.cse223.labyrinth.domain.mechanic.EnemyRespawnMechanic;
 import com.alexu.cse223.labyrinth.domain.mechanic.LampGutterMechanic;
 import com.alexu.cse223.labyrinth.domain.mechanic.PickupMechanic;
 import com.alexu.cse223.labyrinth.domain.mechanic.RiftChargeMechanic;
+import com.alexu.cse223.labyrinth.domain.mechanic.SpecialAbilityMechanic;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -77,7 +78,8 @@ public class RuleSetRegistry {
             throw new IllegalArgumentException("DepthsConfig and EntityFactory must not be null");
         }
         ActionRegistry actions = ActionRegistry.depths(cfg)
-            .register("TURN", com.alexu.cse223.labyrinth.domain.action.TurnAction::new);
+            .register("TURN", com.alexu.cse223.labyrinth.domain.action.TurnAction::new)
+            .register("SPECIAL", com.alexu.cse223.labyrinth.domain.action.SpecialAction::new);
         ContactResolver contact = new DepthsContactResolver(cfg);
         List<TurnMechanic> mechanics = List.of(
             new CooldownAndEffectMechanic(),
@@ -86,7 +88,8 @@ public class RuleSetRegistry {
             new CaveInMechanic(cfg),
             new LampGutterMechanic(cfg),
             new AnkhSpawnMechanic(cfg),
-            new EnemyRespawnMechanic());
+            new EnemyRespawnMechanic(),
+            new SpecialAbilityMechanic());
         return new RuleSet(RuleSet.DEPTHS, actions, contact, mechanics, cfg);
     }
 

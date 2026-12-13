@@ -21,6 +21,8 @@ public class HeroStatusEvent extends GameEvent {
     private final int pickaxeCharges;
     private final int dashCooldown;
     private final int parryCooldown;
+    private final int specialCooldown;
+    private final String characterId;
     private final String facing;
     private final List<Map<String, Object>> effects;
 
@@ -41,6 +43,8 @@ public class HeroStatusEvent extends GameEvent {
         this.pickaxeCharges = hero.getPickaxeCharges();
         this.dashCooldown = hero.getDashCooldown();
         this.parryCooldown = hero.getParryCooldown();
+        this.specialCooldown = hero.getSpecialCooldown();
+        this.characterId = hero.getCharacterId();
         this.facing = hero.getFacing().name();
         List<Map<String, Object>> fx = new ArrayList<>();
         for (Map.Entry<String, Integer> e : hero.getEffects().entrySet()) {
@@ -76,6 +80,12 @@ public class HeroStatusEvent extends GameEvent {
     /** @return turns until PARRY is usable */
     public int getParryCooldown() { return parryCooldown; }
 
+    /** @return turns until SPECIAL ability is usable */
+    public int getSpecialCooldown() { return specialCooldown; }
+
+    /** @return selected character ID */
+    public String getCharacterId() { return characterId; }
+
     /** @return direction the hero faces, as a Direction name */
     public String getFacing() { return facing; }
 
@@ -94,6 +104,8 @@ public class HeroStatusEvent extends GameEvent {
         m.put("pickaxeCharges", pickaxeCharges);
         m.put("dashCooldown", dashCooldown);
         m.put("parryCooldown", parryCooldown);
+        m.put("specialCooldown", specialCooldown);
+        m.put("characterId", characterId);
         m.put("facing", facing);
         m.put("effects", effects);
         return m;

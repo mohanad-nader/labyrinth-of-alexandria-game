@@ -1,7 +1,7 @@
 {
   "id": "smasher",
   "name": "Mohanad",
-  "author": "user HD art (sliced from preview_char sheet)",
+  "author": "Mohanad",
   "frameSize": [
     184,
     208
@@ -145,5 +145,7 @@
     "idle_right": "walk_right",
     "idle_up": "walk_up",
     "idle_down": "walk_down"
-  }
+  },
+  "role": "The Strategist",
+  "ability": "Special [H] (5t): Spend 1 Rift charge to teleport to a random portal. Passive: after losing a life, all enemies are revealed before your next turn."
 }

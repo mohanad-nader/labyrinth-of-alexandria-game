@@ -10,6 +10,7 @@ import java.util.List;
 public class Enemy {
     private final String id;
     private Position position;
+    private Position previousPosition;      // the cell it stood on before its last move or teleport
     private final Position spawnPosition;   // v2: where a slain enemy respawns
     private int staggered;                  // v2: turns left in which this enemy skips its move
     private EnemyMovementStrategy strategy;
@@ -28,6 +29,7 @@ public class Enemy {
         }
         this.id = id;
         this.position = position;
+        this.previousPosition = position;
         this.spawnPosition = position;
         this.strategy = strategy;
     }
@@ -45,6 +47,7 @@ public class Enemy {
                          List<Position> otherEnemyPositions, RandomSource randomSource) {
         Position next = strategy.nextMove(this.position, maze, heroPosition,
                                           otherEnemyPositions, randomSource);
+        this.previousPosition = this.position;
         this.position = next;
         return next;
     }
@@ -72,7 +75,16 @@ public class Enemy {
         if (p == null) {
             throw new IllegalArgumentException("Target position must not be null");
         }
+        this.previousPosition = this.position;
         this.position = p;
+    }
+
+    /**
+     * Cancels the last step: the enemy goes back to the cell it stood on before it, as if it had not moved.
+     * Used when a step onto the hero is parried.
+     */
+    public void undoMove() {
+        this.position = previousPosition;
     }
 
     /**
@@ -96,6 +108,9 @@ public class Enemy {
         }
         return false;
     }
+
+    /** @return the cell this enemy stood on before its last move; its current cell if it has not moved yet */
+    public Position getPreviousPosition() { return previousPosition; }
 
     /** @return the cell this enemy started on and respawns at */
     public Position getSpawnPosition() { return spawnPosition; }

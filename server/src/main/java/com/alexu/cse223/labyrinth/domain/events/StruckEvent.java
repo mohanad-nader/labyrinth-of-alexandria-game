@@ -1,6 +1,8 @@
 package com.alexu.cse223.labyrinth.domain.events;
 
 import com.alexu.cse223.labyrinth.domain.model.Position;
+import com.alexu.cse223.labyrinth.domain.model.Shove;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -10,6 +12,7 @@ public class StruckEvent extends GameEvent {
     private final Position target;
     private final String result;
     private final String enemyId;
+    private final List<Shove> pushed;
 
     /**
      * Creates the event.
@@ -19,13 +22,15 @@ public class StruckEvent extends GameEvent {
      * @param target struck cell
      * @param result ENEMY, WALL, RUBBLE or WHIFF
      * @param enemyId enemy hit, or null
+     * @param pushed every enemy the hit knocked to another cell, furthest from the hero first; empty if none moved
      */
-    public StruckEvent(String gameId, Position from, Position target, String result, String enemyId) {
+    public StruckEvent(String gameId, Position from, Position target, String result, String enemyId, List<Shove> pushed) {
         super(gameId, "Struck");
         this.from = from;
         this.target = target;
         this.result = result;
         this.enemyId = enemyId;
+        this.pushed = List.copyOf(pushed);
     }
 
     /** @return hero cell */
@@ -40,6 +45,9 @@ public class StruckEvent extends GameEvent {
     /** @return enemy hit, or null */
     public String getEnemyId() { return enemyId; }
 
+    /** @return every enemy the hit knocked to another cell, furthest from the hero first */
+    public List<Shove> getPushed() { return pushed; }
+
     /** {@inheritDoc} */
     @Override
     public Map<String, Object> payload() {
@@ -48,6 +56,7 @@ public class StruckEvent extends GameEvent {
         m.put("target", pos(target));
         m.put("result", result);
         if (enemyId != null) m.put("enemyId", enemyId);
+        if (!pushed.isEmpty()) m.put("pushed", pushed.stream().map(Shove::toMap).toList());
         return m;
     }
 }

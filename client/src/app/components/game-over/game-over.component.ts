@@ -2,7 +2,7 @@ import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { GameState } from '../../models/game-state.model';
-import { markStageCleared, nextStageAfter, StageMeta } from '../../data/campaign';
+import { markStageCleared, nextStageAfter, nextStageRequest, StageMeta } from '../../data/campaign';
 import { GameStateService } from '../../services/game-state.service';
 import { EPILOGUE_VERSION, StoryService } from '../../services/story.service';
 
@@ -43,12 +43,7 @@ export class GameOverComponent implements OnInit {
   playNextStage(): void {
     if (!this.nextStage || this.advancing) return;
     this.advancing = true;
-    this.gameStateService.startGame({
-      playerName: this.state.playerName,
-      mazeId: this.nextStage.mazeId,
-      level: this.state.level,
-      ruleSet: this.state.ruleSet
-    }).subscribe({
+    this.gameStateService.startGame(nextStageRequest(this.state, this.nextStage)).subscribe({
       next: next => {
         this.advancing = false;
         void this.router.navigate(['/game', next.gameId]);

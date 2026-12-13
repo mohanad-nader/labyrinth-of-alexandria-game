@@ -14,6 +14,7 @@ import com.alexu.cse223.labyrinth.TestMazes;
 import com.alexu.cse223.labyrinth.domain.engine.SeededRandomSource;
 import com.alexu.cse223.labyrinth.domain.events.EnemySlainEvent;
 import com.alexu.cse223.labyrinth.domain.events.ParriedEvent;
+import com.alexu.cse223.labyrinth.domain.model.Direction;
 import com.alexu.cse223.labyrinth.domain.model.Enemy;
 import com.alexu.cse223.labyrinth.domain.model.GameState;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
@@ -154,19 +155,27 @@ class DepthsContactResolverTest {
 
     // ================================================================== parry
 
+    /** The hero stands on (x, y) and the first enemy has just stepped onto it from (fromX, fromY). */
+    private GameState contactFrom(Maze maze, int fromX, int fromY, int x, int y, Enemy... others) {
+        GameState s = contact(maze, fromX, fromY, others);
+        s.getHero().moveTo(p(x, y));
+        hit(s).moveTo(p(x, y));
+        return s;
+    }
+
     @Nested
-    @DisplayName("parry: the enemy is knocked back")
+    @DisplayName("parry: the enemy is stunned on the cell it came from and the hero turns to it")
     class Parry {
 
         @Test
-        @DisplayName("a braced hero knocks the enemy to a free neighbour, staggers it for 2 turns and gains 2 soul")
+        @DisplayName("a braced hero stuns the enemy for 2 turns on the cell it came from and gains 2 soul")
         void parried() {
-            GameState s = contact(TestMazes.arena(), 4, 4);
+            GameState s = contactFrom(TestMazes.arena(), 4, 3, 4, 4);
             s.getHero().setBraced(true);
             Enemy e = hit(s);
             assertEquals(ContactOutcome.ENEMY_STAGGERED, resolver.resolve(s, e, ctx));
-            assertNotEquals(p(4, 4), e.getPosition());
-            assertEquals(1, p(4, 4).manhattanDistance(e.getPosition()), "knocked back exactly one cell");
+            assertEquals(p(4, 3), e.getPosition(), "the enemy goes back to the cell it stepped in from");
+            assertNotEquals(s.getHero().getPosition(), e.getPosition(), "and never shares the hero's cell");
             assertEquals(2, e.getStaggered());
             assertEquals(2, s.getHero().getSoul());
             assertEquals(3, s.getHero().getLives());
@@ -175,76 +184,78 @@ class DepthsContactResolverTest {
         }
 
         @Test
-        @DisplayName("Parried carries the enemy id, where it was, where it went, and the 2 stagger turns")
+        @DisplayName("Parried carries the enemy id, the hero's cell, the hero's new facing and the 2 stun turns")
         void parriedEvent() {
-            GameState s = contact(TestMazes.arena(), 4, 4);
+            GameState s = contactFrom(TestMazes.arena(), 5, 4, 4, 4);
             s.getHero().setBraced(true);
             resolver.resolve(s, hit(s), ctx);
             ParriedEvent e = ctx.first(ParriedEvent.class);
             assertEquals("hit", e.getEnemyId());
-            assertEquals(p(4, 4), e.getFrom());
-            assertEquals(hit(s).getPosition(), e.getTo());
+            assertEquals(p(4, 4), e.getPos());
+            assertEquals(Direction.RIGHT, e.getFacing());
             assertEquals(2, e.getTurns());
             assertEquals(List.of("Parried"), ctx.types());
         }
 
         @Test
-        @DisplayName("the knockback cell is the first free neighbour in UP, DOWN, LEFT, RIGHT order")
-        void knockbackOrder() {
-            GameState up = contact(TestMazes.arena(), 4, 4);
-            up.getHero().setBraced(true);
-            resolver.resolve(up, hit(up), ctx);
-            assertEquals(p(4, 3), hit(up).getPosition(), "UP is free, so UP wins");
-
-            GameState down = contact(TestMazes.arena(), 4, 4, enemy("blocker", 4, 3));
-            down.getHero().setBraced(true);
-            resolver.resolve(down, hit(down), ctx);
-            assertEquals(p(4, 5), hit(down).getPosition(), "UP is taken, so DOWN");
-
-            GameState left = contact(TestMazes.arena(), 4, 4, enemy("u", 4, 3), enemy("d", 4, 5));
-            left.getHero().setBraced(true);
-            resolver.resolve(left, hit(left), ctx);
-            assertEquals(p(3, 4), hit(left).getPosition(), "UP and DOWN are taken, so LEFT");
-
-            GameState right = contact(TestMazes.arena(), 4, 4, enemy("u", 4, 3), enemy("d", 4, 5), enemy("l", 3, 4));
-            right.getHero().setBraced(true);
-            resolver.resolve(right, hit(right), ctx);
-            assertEquals(p(5, 4), hit(right).getPosition(), "only RIGHT is left");
+        @DisplayName("the hero turns to face the side the enemy came from, whichever of the four it was")
+        void heroFacesTheEnemy() {
+            for (Direction side : Direction.values()) {
+                Position from = p(4, 4).move(side);
+                GameState s = contactFrom(TestMazes.arena(), from.getX(), from.getY(), 4, 4);
+                s.getHero().setFacing(side == Direction.UP ? Direction.DOWN : Direction.UP);
+                s.getHero().setBraced(true);
+                resolver.resolve(s, hit(s), ctx);
+                assertEquals(side, s.getHero().getFacing(), "enemy came from " + side);
+            }
         }
 
         @Test
-        @DisplayName("the knockback never lands on a wall, a well or a loophole")
-        void knockbackAvoidsHazards() {
-            // Hero and enemy at (3,2): UP (3,1) taken, DOWN (3,3) is a loophole, so the first valid cell is LEFT.
-            GameState s = contact(TestMazes.arenaWithLoopholes(), 3, 2, enemy("blocker", 3, 1));
-            s.getHero().setBraced(true);
-            resolver.resolve(s, hit(s), ctx);
-            assertEquals(p(2, 2), hit(s).getPosition());
+        @DisplayName("the facing is kept and the enemy stays when it did not step in from a neighbouring cell")
+        void facingKeptWithoutApproach() {
+            GameState unmoved = contact(TestMazes.arena(), 4, 4);
+            unmoved.getHero().setFacing(Direction.LEFT);
+            unmoved.getHero().setBraced(true);
+            resolver.resolve(unmoved, hit(unmoved), ctx);
+            assertEquals(Direction.LEFT, unmoved.getHero().getFacing(), "the enemy was already here");
+            assertEquals(p(4, 4), hit(unmoved).getPosition());
 
-            // Enemy in the corner (1,1): UP and LEFT are walls, RIGHT (2,1) is a well, so only DOWN is open.
-            GameState corner = contact(TestMazes.arenaWithWell(), 1, 1);
-            corner.getHero().setBraced(true);
-            resolver.resolve(corner, hit(corner), ctx);
-            assertEquals(p(1, 2), hit(corner).getPosition());
+            GameState teleported = contactFrom(TestMazes.arena(), 8, 8, 4, 4);
+            teleported.getHero().setFacing(Direction.LEFT);
+            teleported.getHero().setBraced(true);
+            resolver.resolve(teleported, hit(teleported), ctx);
+            assertEquals(Direction.LEFT, teleported.getHero().getFacing(), "it came from far away, not from a side");
+            assertEquals(p(4, 4), hit(teleported).getPosition());
         }
 
         @Test
-        @DisplayName("an enemy with nowhere to go shatters instead")
-        void boxedInEnemyShatters() {
-            GameState s = contact(TestMazes.arena(), 1, 1, enemy("a", 1, 2), enemy("b", 2, 1));
+        @DisplayName("an enemy boxed in on every side is stunned like any other, never shattered")
+        void boxedInEnemyIsStillStunned() {
+            GameState s = contactFrom(TestMazes.arena(), 1, 2, 1, 1, enemy("b", 2, 1));
             s.getHero().setBraced(true);
             Enemy e = hit(s);
-            assertEquals(ContactOutcome.ENEMY_SLAIN, resolver.resolve(s, e, ctx));
-            assertFalse(s.getEnemies().contains(e));
-            assertEquals(1, s.getRespawns().size());
-            assertEquals(1, s.getHero().getSoul(), "a shatter gives the slay reward, not the parry reward");
-            assertEquals(List.of("EnemySlain"), ctx.types());
+            assertEquals(ContactOutcome.ENEMY_STAGGERED, resolver.resolve(s, e, ctx));
+            assertTrue(s.getEnemies().contains(e));
+            assertEquals(p(1, 2), e.getPosition(), "back on the cell it came from");
+            assertEquals(2, e.getStaggered());
+            assertEquals(List.of("Parried"), ctx.types());
+        }
+
+        @Test
+        @DisplayName("other enemies are untouched by a parry")
+        void othersUntouched() {
+            Enemy bystander = enemy("b", 4, 5);
+            GameState s = contactFrom(TestMazes.arena(), 4, 3, 4, 4, bystander);
+            s.getHero().setBraced(true);
+            resolver.resolve(s, hit(s), ctx);
+            assertEquals(p(4, 5), bystander.getPosition());
+            assertEquals(0, bystander.getStaggered());
         }
 
         @Test
         @DisplayName("parry soul is clamped to the capacity")
         void parrySoulClamped() {
-            GameState s = contact(TestMazes.arena(), 4, 4);
+            GameState s = contactFrom(TestMazes.arena(), 4, 3, 4, 4);
             s.getHero().setBraced(true);
             s.getHero().addSoul(CFG.soulMax() - 1, CFG.soulMax());
             resolver.resolve(s, hit(s), ctx);
@@ -252,13 +263,76 @@ class DepthsContactResolverTest {
         }
 
         @Test
-        @DisplayName("a longer existing stagger is never shortened by a parry")
-        void staggerNotShortened() {
-            GameState s = contact(TestMazes.arena(), 4, 4);
+        @DisplayName("an enemy that is already stunned is passed: no new parry, no soul, the facing stays")
+        void alreadyStunned() {
+            GameState s = contactFrom(TestMazes.arena(), 4, 3, 4, 4);
+            s.getHero().setFacing(Direction.LEFT);
             s.getHero().setBraced(true);
             hit(s).stagger(5);
-            resolver.resolve(s, hit(s), ctx);
-            assertEquals(5, hit(s).getStaggered());
+            assertEquals(ContactOutcome.ENEMY_STAGGERED, resolver.resolve(s, hit(s), ctx));
+            assertEquals(5, hit(s).getStaggered(), "a longer stun is never shortened");
+            assertEquals(0, s.getHero().getSoul());
+            assertEquals(Direction.LEFT, s.getHero().getFacing());
+            assertTrue(ctx.types().isEmpty());
+        }
+    }
+
+    // ================================================================== repelling the step itself
+
+    @Nested
+    @DisplayName("repelsApproach: a parry cancels the step before anyone can take the cell")
+    class RepelsApproach {
+
+        @Test
+        @DisplayName("a braced hero repels: the enemy is back on its own cell, stunned, and the hero faces it")
+        void bracedHeroRepels() {
+            GameState s = contactFrom(TestMazes.arena(), 5, 4, 4, 4);
+            s.getHero().setBraced(true);
+            Enemy e = hit(s);
+
+            assertTrue(resolver.repelsApproach(s, e, ctx));
+
+            assertEquals(p(5, 4), e.getPosition());
+            assertEquals(2, e.getStaggered());
+            assertEquals(Direction.RIGHT, s.getHero().getFacing());
+            assertEquals(2, s.getHero().getSoul());
+            assertEquals(List.of("Parried"), ctx.types());
+        }
+
+        @Test
+        @DisplayName("without the parry stance nothing is repelled and nothing changes")
+        void notBraced() {
+            GameState s = contactFrom(TestMazes.arena(), 5, 4, 4, 4);
+            Enemy e = hit(s);
+
+            assertFalse(resolver.repelsApproach(s, e, ctx));
+
+            assertEquals(p(4, 4), e.getPosition());
+            assertEquals(0, e.getStaggered());
+            assertTrue(ctx.types().isEmpty());
+        }
+
+        @Test
+        @DisplayName("a SUN_BLESSED hero is not parrying: the contact is left to resolve, which slays")
+        void sunBlessedIsLeftToResolve() {
+            GameState s = contactFrom(TestMazes.arena(), 5, 4, 4, 4);
+            s.getHero().setBraced(true);
+            s.getHero().addEffect(Effects.SUN_BLESSED, 3);
+            Enemy e = hit(s);
+
+            assertFalse(resolver.repelsApproach(s, e, ctx));
+            assertEquals(ContactOutcome.ENEMY_SLAIN, resolver.resolve(s, e, ctx));
+        }
+
+        @Test
+        @DisplayName("an already stunned enemy is not parried again")
+        void stunnedEnemyIsNotRepelled() {
+            GameState s = contactFrom(TestMazes.arena(), 5, 4, 4, 4);
+            s.getHero().setBraced(true);
+            hit(s).stagger(3);
+
+            assertFalse(resolver.repelsApproach(s, hit(s), ctx));
+            assertEquals(0, s.getHero().getSoul());
         }
     }
 }

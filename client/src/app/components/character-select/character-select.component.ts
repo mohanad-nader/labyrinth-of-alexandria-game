@@ -12,47 +12,53 @@ import { CharacterService } from '../../services/character.service';
   template: `
     <div class="roster" role="radiogroup" aria-label="Choose your explorer">
       @for (c of roster; track c.id) {
-        <button type="button" class="slot" role="radio" [attr.aria-checked]="selected === c.id" [class.selected]="selected === c.id"
-                [title]="c.name + ' — ' + c.author" [attr.aria-label]="c.name"
+        <button type="button" class="hero" role="radio" [attr.aria-checked]="selected === c.id" [class.selected]="selected === c.id"
+                [title]="c.name" [attr.aria-label]="c.name"
                 (click)="pick(c)" (mouseenter)="hover(c, true)" (mouseleave)="hover(c, false)" (focus)="hover(c, true)" (blur)="hover(c, false)">
-          <img [src]="frameSrc(c)" [alt]="c.name" draggable="false" />
-          @if (selected === c.id) { <i class="mark" aria-hidden="true"></i> }
+          <span class="slot">
+            <img [src]="frameSrc(c)" [alt]="c.name" [style.filter]="c.tint || null" draggable="false" />
+            @if (selected === c.id) { <i class="mark" aria-hidden="true"></i> }
+          </span>
+          <span class="nm">{{ c.name }}</span>
         </button>
-      } @empty {
-        <span class="empty">No characters found in assets/characters/characters.json</span>
       }
-      @for (n of lockedSlots; track n) {
-        <span class="slot locked" title="More explorers coming soon" aria-hidden="true"><img [src]="lockedArt" alt="" draggable="false" /></span>
+      @if (loaded && !roster.length) {
+        <span class="empty">No characters found in assets/characters/characters.json</span>
       }
     </div>`,
   styles: [`
-    .roster { display: flex; gap: 14px; align-items: center; }
-    .slot { position: relative; width: 60px; height: 72px; padding: 0; display: flex; align-items: flex-end; justify-content: center; overflow: hidden;
-            background: radial-gradient(ellipse at 50% 85%, #3a2a1c 0%, #1a1318 70%); border: 2px solid #8a5b1d; border-radius: 8px; box-shadow: inset 0 0 0 2px rgba(0,0,0,.65); cursor: pointer; transition: transform .12s, filter .12s; filter: brightness(.8); }
-    .slot img { height: 112%; margin-bottom: -6px; }
-    .slot:hover, .slot:focus-visible { filter: brightness(1.05); transform: translateY(-2px); outline: none; }
-    .slot.selected { filter: none; border-color: #ffc54a; box-shadow: inset 0 0 0 2px rgba(0,0,0,.65), 0 0 0 2px rgba(255,197,74,.55), 0 0 16px 3px rgba(255,160,40,.8); }
-    .mark { position: absolute; left: 50%; bottom: -7px; width: 12px; height: 12px; transform: translateX(-50%) rotate(45deg); background: #f3cf6a; border: 2px solid #8a5b1d; }
-    .slot.locked { cursor: default; filter: grayscale(1) brightness(.35); }
-    .slot.locked:hover { transform: none; filter: grayscale(1) brightness(.35); }
+    .roster { display: flex; gap: 16px; align-items: flex-start; justify-content: center; }
+    .hero { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0; border: 0; background: none; cursor: pointer; }
+    .slot { position: relative; width: 118px; height: 142px; display: flex; align-items: flex-end; justify-content: center; overflow: hidden;
+            background: radial-gradient(ellipse at 50% 85%, #3a2a1c 0%, #1a1318 70%); border: 3px solid #8a5b1d; border-radius: 10px; box-shadow: inset 0 0 0 2px rgba(0,0,0,.65); transition: transform .12s, filter .12s; filter: brightness(.78); }
+    .slot img { height: 112%; margin-bottom: -8px; }
+    .hero:hover .slot, .hero:focus-visible .slot { filter: brightness(1.05); transform: translateY(-3px); }
+    .hero:focus-visible { outline: none; }
+    .hero.selected .slot { filter: none; border-color: #ffc54a; box-shadow: inset 0 0 0 2px rgba(0,0,0,.65), 0 0 0 2px rgba(255,197,74,.55), 0 0 18px 4px rgba(255,160,40,.8); }
+    .nm { font: 700 17px 'Cinzel', Georgia, serif; color: #9d94a6; letter-spacing: .03em; text-shadow: 0 2px 0 rgba(0,0,0,.8); }
+    .hero.selected .nm, .hero:hover .nm { color: #f3cf6a; }
+    .mark { position: absolute; left: 50%; bottom: -8px; width: 14px; height: 14px; transform: translateX(-50%) rotate(45deg); background: #f3cf6a; border: 2px solid #8a5b1d; }
     .empty { color: var(--text-muted); font-size: 0.85rem; }
   `]
 })
 export class CharacterSelectComponent implements OnInit, OnDestroy {
   roster: CharacterManifest[] = [];
-  /** The menu art shows four hero slots; slots beyond the roster are drawn locked. */
-  readonly lockedArt = 'assets/game-menu/characters/explorer-idle-front.png';
-  get lockedSlots(): number[] { return Array.from({ length: Math.max(0, 4 - this.roster.length) }, (_, i) => i); }
+  loaded = false;
   selected = '';
   private frames = new Map<string, number>();
   private timers = new Map<string, ReturnType<typeof setInterval>>();
   private sub?: Subscription;
 
-  constructor(private characters: CharacterService) {}
+  constructor(private characters: CharacterService) {
+    // synchronous first render when the roster is already cached (screen re-entered)
+    this.roster = characters.cachedRoster ?? [];
+    this.loaded = !!characters.cachedRoster;
+  }
 
   async ngOnInit(): Promise<void> {
     this.sub = this.characters.selected$.subscribe(id => (this.selected = id));
     try { this.roster = await this.characters.roster(); } catch { this.roster = []; }
+    this.loaded = true;
   }
 
   ngOnDestroy(): void {

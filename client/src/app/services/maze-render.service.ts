@@ -45,12 +45,21 @@ export class MazeRenderService {
     }
   }
 
+  /** Cheap change signal: the explored set only ever grows (until resetMemory). */
+  exploredCount(gameId: string): number {
+    return this.exploredKeysByGame.get(gameId)?.size ?? 0;
+  }
+
   isExplored(gameId: string, x: number, y: number): boolean {
     return this.exploredKeysByGame.get(gameId)?.has(`${x},${y}`) ?? false;
   }
 
   getVisibility(x: number, y: number, state: GameState): CellVisibility {
     if (this.flareMap || state.status !== 'IN_PROGRESS') {
+      return 'lit';
+    }
+    const revealEnemies = (state.hero.effects ?? []).some(e => e.id === 'REVEAL_ENEMIES');
+    if (revealEnemies && state.enemies.some(e => Math.abs(e.position.x - x) <= 1 && Math.abs(e.position.y - y) <= 1)) {
       return 'lit';
     }
     const dist = Math.abs(x - state.hero.position.x) + Math.abs(y - state.hero.position.y);

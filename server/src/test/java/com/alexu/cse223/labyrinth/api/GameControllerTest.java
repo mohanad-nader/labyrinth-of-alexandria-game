@@ -1,6 +1,9 @@
 package com.alexu.cse223.labyrinth.api;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.everyItem;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -206,7 +209,10 @@ class GameControllerTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.hero.riftCharges").value(0))
             .andExpect(jsonPath("$.hud.status.riftCharges").value(0))
-            .andExpect(jsonPath("$.events[?(@.type=='RiftFired')].data.result").value("FIZZLE"));
+            .andExpect(jsonPath("$.events[?(@.type=='RiftFired')].data.bolts[*].direction",
+                contains("UP", "DOWN", "LEFT", "RIGHT")))
+            .andExpect(jsonPath("$.events[?(@.type=='RiftFired')].data.bolts[*].result",
+                everyItem(equalTo("FIZZLE"))));
     }
 
     @Test
@@ -229,7 +235,8 @@ class GameControllerTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.pickups[?(@.kind=='ANKH')]").isNotEmpty())
             .andExpect(jsonPath("$.hazards[0].kind").value("CAVE_IN"))
-            .andExpect(jsonPath("$.hazards[0].turnsLeft").value(2));
+            .andExpect(jsonPath("$.hazards[0].turnsLeft").value(2))
+            .andExpect(jsonPath("$.hazards[0].warningTurns").value(2));
     }
 
     @Test

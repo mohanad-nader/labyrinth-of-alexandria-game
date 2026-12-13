@@ -14,16 +14,18 @@
       <img class="prop bust" [src]="A + 'props/stone-statue-bust.png'" alt="" draggable="false">
       <img class="prop urn" [src]="A + 'props/ceremonial-urn.png'" alt="" draggable="false">
     </div>
-    <div class="hero-stage">
+    <div class="hero-stage" [class.on]="step === 2 && heroReady">
       <span class="hero-halo"></span>
-      <img class="hero" [src]="heroSrc" alt="" draggable="false" (error)="heroFallback()">
+      @for (src of [heroSrc]; track src) {
+        <img *ngIf="src" class="hero" [src]="src" [style.filter]="heroFilter" alt="" draggable="false" (error)="heroFallback()">
+      }
       <span class="hero-shadow"></span>
     </div>
   </div>
 
   <!-- UI: scaled to CONTAIN so the panel is never cropped -->
   <div class="ui" [style.transform]="uiTransform">
-    <header class="brand">
+    <header class="brand" [class.title-page]="step === 1">
       <h1 class="sr-only">The Labyrinth of Alexandria</h1>
       <img [src]="A + 'branding/labyrinth-title-logo.png'" alt="" draggable="false">
     </header>
@@ -47,7 +49,7 @@
         <ul>
           <li><kbd>W A S D</kbd> / arrows — move one tile</li>
           <li><kbd>Shift</kbd> + direction — dash &nbsp;·&nbsp; <kbd>Alt</kbd> + direction — turn</li>
-          <li><kbd>J</kbd> strike &nbsp;·&nbsp; <kbd>K</kbd> parry &nbsp;·&nbsp; <kbd>H</kbd> focus &nbsp;·&nbsp; <kbd>L</kbd> fire the Rift Gun</li>
+          <li><kbd>J</kbd> strike &nbsp;·&nbsp; <kbd>K</kbd> parry &nbsp;·&nbsp; <kbd>G</kbd> focus &nbsp;·&nbsp; <kbd>L</kbd> fire the Rift Gun &nbsp;·&nbsp; <kbd>H</kbd> special ability</li>
           <li>Follow the brass compass to the exit. Depths mode off = the classic rules only.</li>
         </ul>
       </ng-container>
@@ -57,75 +59,103 @@
       </ng-container>
     </aside>
 
-    <section class="panel" aria-label="Expedition setup">
+    <!-- ============ PAGE 1: title ============ -->
+    <div class="title-block" *ngIf="step === 1">
+      <p class="credits"><span class="by">Made by</span> <span class="names">{{ credits.join(', ') }}</span></p>
+      <button type="button" class="btn big" (click)="play()">Play Game</button>
+    </div>
+
+    <!-- ============ PAGES 2 + 3: setup panel (size changes per page) ============ -->
+    <section class="panel" *ngIf="step > 1 && frameReady" [class.p2]="step === 2" [class.p3]="step === 3" aria-label="Expedition setup">
       <div *ngIf="errorMsg" class="error-banner" role="alert">{{ errorMsg }}</div>
       <div *ngIf="loading" class="loading"><img class="crest" [src]="A + 'props/winged-scarab-crest.png'" alt=""> Loading catacomb maps...</div>
 
-      <form *ngIf="!loading" (ngSubmit)="startGame()" class="form" autocomplete="off">
-        <div class="row">
-          <label for="playerName">Explorer Name:</label>
-          <div class="field-box"><input id="playerName" type="text" [(ngModel)]="playerName" name="playerName" placeholder="The Torchbearer" maxlength="32"><i class="gem" aria-hidden="true"></i></div>
-        </div>
-
-        <div class="row">
-          <label id="heroLabel">Choose Your Hero:</label>
-          <app-character-select aria-labelledby="heroLabel"></app-character-select>
-        </div>
-
-        <div class="block">
-          <label id="stageLabel">Choose Your Stage:</label>
-          <div class="stages" role="radiogroup" aria-labelledby="stageLabel">
-            <button type="button" *ngFor="let m of mazes; let idx = index" class="stage" role="radio"
-                    [attr.aria-checked]="selectedMazeId === m.id" [class.sel]="selectedMazeId === m.id" [class.lit]="isLitArt(m.id)"
-                    [attr.aria-label]="stageLabel(m.id, idx) + ': ' + m.name + (isCleared(m.id) ? ' (cleared)' : '')"
-                    (click)="selectedMazeId = m.id">
-              <img *ngIf="stageArt(m.id) as art; else textCard" [src]="A + 'stages/' + art" alt="" draggable="false">
-              <ng-template #textCard><span class="text-card"><b>{{ m.name }}</b><small>{{ themeLabel(m.theme).name }}</small></span></ng-template>
-              <span class="stage-tag">{{ stageLabel(m.id, idx) }}</span>
-              <img *ngIf="isCleared(m.id)" class="cleared" [src]="A + 'props/ankh-emblem.png'" alt="" title="Cleared">
-            </button>
+      <form *ngIf="!loading" (ngSubmit)="onSubmit()" class="form" autocomplete="off">
+        <!-- page 2 -->
+        <ng-container *ngIf="step === 2">
+          <div class="row">
+            <label for="playerName">Explorer Name:</label>
+            <div class="field-box"><input id="playerName" type="text" [(ngModel)]="playerName" name="playerName" placeholder="The Torchbearer" maxlength="32"><i class="gem" aria-hidden="true"></i></div>
           </div>
-        </div>
 
-        <div class="block">
-          <label id="diffLabel">Choose Difficulty:</label>
-          <div class="diffs" role="radiogroup" aria-labelledby="diffLabel">
-            <button type="button" *ngFor="let lvl of levels" class="diff" role="radio"
-                    [attr.aria-checked]="selectedLevel === lvl.id" [class.sel]="selectedLevel === lvl.id" [class.lit]="lvl.id === 'MEDIUM'"
-                    [attr.aria-label]="lvl.displayName + '. ' + lvl.description" [title]="lvl.description"
-                    (click)="selectedLevel = lvl.id">
-              <img *ngIf="levelArt(lvl.id) as art; else textPlaque" [src]="A + 'difficulty/' + art" alt="" draggable="false">
-              <ng-template #textPlaque><span class="text-plaque">{{ lvl.displayName }}</span></ng-template>
-            </button>
+          <div class="block hero-block">
+            <label id="heroLabel">Choose Your Hero:</label>
+            <app-character-select aria-labelledby="heroLabel"></app-character-select>
           </div>
-        </div>
 
-        <div class="row bottom">
-          <label class="demo" for="depthsMode" title="Dash, strike, parry, focus, Rift Gun, cave-ins. Off = the classic rules only.">
-            <img class="clap" [src]="A + 'controls/clapperboard.png'" alt="" draggable="false">
-            <span>Depths Mode:</span>
-            <input id="depthsMode" type="checkbox" [(ngModel)]="depthsMode" name="depthsMode" role="switch">
-            <span class="pill" [class.off]="!depthsMode"><img [src]="A + 'controls/toggle-pill.png'" alt="" draggable="false"></span>
-          </label>
+          <div class="desc-box" aria-live="polite">
+            <ng-container *ngIf="heroReady">
+              <h3>{{ heroName }} <span *ngIf="heroRole" class="role">({{ heroRole }})</span></h3>
+              <small *ngIf="heroAbility" class="ability">{{ heroAbility }}</small>
+            </ng-container>
+          </div>
 
-          <div class="seed">
-            <label for="seed"><img class="dice" [src]="A + 'controls/dice-large.png'" alt="" draggable="false">Expedition Seed (Optional):</label>
-            <div class="seed-box">
-              <input id="seed" type="number" [(ngModel)]="seedInput" name="seed" placeholder="Enter a seed...">
-              <button type="button" class="dice-btn" (click)="rollSeed()" title="Random seed" aria-label="Roll a random seed"><img [src]="A + 'controls/dice-button.png'" alt=""></button>
+          <div class="nav-row">
+            <button type="button" class="back-btn" (click)="back()" aria-label="Back to title"><img [src]="A + 'controls/back-button-plate.png'" alt="" draggable="false"></button>
+            <button type="submit" class="btn">Next</button>
+          </div>
+        </ng-container>
+
+        <!-- page 3 -->
+        <ng-container *ngIf="step === 3">
+          <div class="block">
+            <label id="stageLabel">Choose Your Stage:</label>
+            <div class="stages" role="radiogroup" aria-labelledby="stageLabel">
+              <button type="button" *ngFor="let m of mazes; let idx = index" class="stage" role="radio"
+                      [attr.aria-checked]="selectedMazeId === m.id" [class.sel]="selectedMazeId === m.id" [class.lit]="isLitArt(m.id)"
+                      [attr.aria-label]="stageLabel(m.id, idx) + ': ' + m.name + (isCleared(m.id) ? ' (cleared)' : '')"
+                      (click)="selectedMazeId = m.id">
+                <img *ngIf="stageArt(m.id) as art; else textCard" [src]="A + 'stages/' + art" alt="" draggable="false">
+                <ng-template #textCard><span class="text-card"><b>{{ m.name }}</b><small>{{ themeLabel(m.theme).name }}</small></span></ng-template>
+                <span class="stage-tag">{{ stageLabel(m.id, idx) }}</span>
+                <img *ngIf="isCleared(m.id)" class="cleared" [src]="A + 'props/ankh-emblem.png'" alt="" title="Cleared">
+              </button>
             </div>
           </div>
-        </div>
 
-        <button type="submit" class="cta" [disabled]="!selectedMazeId || starting" [attr.aria-label]="starting ? 'Opening shaft' : 'Descend into the catacombs'">
-          <img [src]="A + 'controls/primary-descend-cta.png'" alt="" draggable="false">
-          <span *ngIf="starting" class="cta-busy">Opening Shaft...</span>
-        </button>
+          <div class="block">
+            <label id="diffLabel">Choose Difficulty:</label>
+            <div class="diffs" role="radiogroup" aria-labelledby="diffLabel">
+              <button type="button" *ngFor="let lvl of levels" class="diff" role="radio"
+                      [attr.aria-checked]="selectedLevel === lvl.id" [class.sel]="selectedLevel === lvl.id" [class.lit]="lvl.id === 'MEDIUM'"
+                      [attr.aria-label]="lvl.displayName + '. ' + lvl.description" [title]="lvl.description"
+                      (click)="selectedLevel = lvl.id">
+                <img *ngIf="levelArt(lvl.id) as art; else textPlaque" [src]="A + 'difficulty/' + art" alt="" draggable="false">
+                <ng-template #textPlaque><span class="text-plaque">{{ lvl.displayName }}</span></ng-template>
+              </button>
+            </div>
+          </div>
+
+          <div class="row bottom">
+            <label class="demo" for="depthsMode" title="Dash, strike, parry, focus, Rift Gun, cave-ins. Off = the classic rules only.">
+              <img class="clap" [src]="A + 'controls/clapperboard.png'" alt="" draggable="false">
+              <span>Depths Mode:</span>
+              <input id="depthsMode" type="checkbox" [(ngModel)]="depthsMode" name="depthsMode" role="switch">
+              <span class="pill" [class.off]="!depthsMode"><img [src]="A + 'controls/toggle-pill.png'" alt="" draggable="false"></span>
+            </label>
+
+            <div class="seed">
+              <label for="seed"><img class="dice" [src]="A + 'controls/dice-large.png'" alt="" draggable="false">Expedition Seed (Optional):</label>
+              <div class="seed-box">
+                <input id="seed" type="number" [(ngModel)]="seedInput" name="seed" placeholder="Enter a seed...">
+                <button type="button" class="dice-btn" (click)="rollSeed()" title="Random seed" aria-label="Roll a random seed"><img [src]="A + 'controls/dice-button.png'" alt=""></button>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="cta" [disabled]="!selectedMazeId || starting" [attr.aria-label]="starting ? 'Opening shaft' : 'Descend into the catacombs'">
+            <img [src]="A + 'controls/primary-descend-cta.png'" alt="" draggable="false">
+            <span *ngIf="starting" class="cta-busy">Opening Shaft...</span>
+          </button>
+        </ng-container>
       </form>
     </section>
 
-    <button type="button" class="replay" (click)="replayStory()" aria-label="Replay story intro">
-      <img [src]="A + 'controls/story-replay-cta.png'" alt="" draggable="false">
-    </button>
+    <ng-container *ngIf="step === 3 && !loading">
+      <button type="button" class="back-btn p3-back" (click)="back()" aria-label="Back to hero select"><img [src]="A + 'controls/back-button-plate.png'" alt="" draggable="false"></button>
+      <button type="button" class="replay" (click)="replayStory()" aria-label="Replay story intro">
+        <img [src]="A + 'controls/story-replay-cta.png'" alt="" draggable="false">
+      </button>
+    </ng-container>
   </div>
 </div>

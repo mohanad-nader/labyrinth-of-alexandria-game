@@ -24,6 +24,8 @@ public class Hero {
     private int riftCharges;
     private int dashCooldown;
     private int parryCooldown;
+    private int specialCooldown;
+    private String characterId = "";
     private boolean braced;
     private final Map<String, Integer> effects = new LinkedHashMap<>();
 
@@ -168,6 +170,7 @@ public class Hero {
     public List<String> tickEffectsAndCooldowns() {
         if (dashCooldown > 0) dashCooldown--;
         if (parryCooldown > 0) parryCooldown--;
+        if (specialCooldown > 0) specialCooldown--;
         braced = false;
         List<String> expired = new ArrayList<>();
         for (var it = effects.entrySet().iterator(); it.hasNext(); ) {
@@ -212,6 +215,30 @@ public class Hero {
 
     /** @param n new parry cooldown in turns */
     public void setParryCooldown(int n) { this.parryCooldown = n; }
+
+    /** @return turns until SPECIAL ability is usable again; 0 means ready */
+    public int getSpecialCooldown() { return specialCooldown; }
+
+    /** @param n new special ability cooldown in turns */
+    public void setSpecialCooldown(int n) { this.specialCooldown = n; }
+
+    /** @return normalized character id (e.g. "smasher", "ziad", "omar", "adham", "badr", or "") */
+    public String getCharacterId() { return characterId; }
+
+    /** @param characterId character id to assign; "mohanad" is normalized to "smasher" */
+    public void setCharacterId(String characterId) {
+        if (characterId == null || characterId.isBlank()) {
+            this.characterId = "";
+            return;
+        }
+        String norm = characterId.trim().toLowerCase();
+        this.characterId = "mohanad".equals(norm) ? "smasher" : norm;
+    }
+
+    /** @return true if this hero matches the given character id */
+    public boolean isCharacter(String id) {
+        return id != null && id.equalsIgnoreCase(this.characterId);
+    }
 
     /** @return true while the hero is in the parry stance this turn */
     public boolean isBraced() { return braced; }

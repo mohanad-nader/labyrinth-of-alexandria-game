@@ -37,6 +37,7 @@ public class MazeBootstrap {
         MazeSource jsonSource = new JsonMazeSource(objectMapper);
         MazeSource legacySource = new TextMazeAdapter();
 
+        registry.registerMaze(jsonSource.loadMaze("mazes/tutorial.json"));
         registry.registerMaze(jsonSource.loadMaze("mazes/maze-1.json"));
         registry.registerMaze(jsonSource.loadMaze("mazes/maze-2.json"));
         registry.registerMaze(jsonSource.loadMaze("mazes/maze-3.json"));

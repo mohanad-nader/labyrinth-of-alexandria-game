@@ -40,15 +40,18 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
 .prop.bust { left: 1500px; top: 810px; width: 150px; opacity: .9; }
 .prop.urn { left: 1640px; top: 790px; width: 70px; opacity: .8; }
 
-.hero-stage { position: absolute; left: 1120px; top: 520px; width: 300px; height: 330px; pointer-events: none; }
-.hero { position: absolute; left: 50%; bottom: 14px; height: 300px; transform: translateX(-50%); animation: bob 3.2s ease-in-out infinite; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
-.hero-halo { position: absolute; left: -40px; top: 90px; width: 380px; height: 330px; mix-blend-mode: screen; background: radial-gradient(ellipse at 28% 58%, rgba(255,180,70,.38) 0%, rgba(255,130,30,.14) 38%, transparent 68%); animation: flicker 2.1s infinite steps(1, end); }
-.hero-shadow { position: absolute; left: 50%; bottom: 6px; width: 150px; height: 22px; transform: translateX(-50%); background: radial-gradient(ellipse, rgba(0,0,0,.65), transparent 70%); }
+.hero-stage { position: absolute; left: 1150px; top: 400px; width: 380px; height: 450px; pointer-events: none; opacity: 0; transition: opacity .25s; }
+.hero-stage.on { opacity: 1; }
+.hero { position: absolute; left: 50%; bottom: 14px; height: 400px; transform: translateX(-50%); animation: bob 3.2s ease-in-out infinite; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
+.hero-halo { position: absolute; left: -40px; top: 90px; width: 460px; height: 400px; mix-blend-mode: screen; background: radial-gradient(ellipse at 28% 58%, rgba(255,180,70,.38) 0%, rgba(255,130,30,.14) 38%, transparent 68%); animation: flicker 2.1s infinite steps(1, end); }
+.hero-shadow { position: absolute; left: 50%; bottom: 6px; width: 200px; height: 22px; transform: translateX(-50%); background: radial-gradient(ellipse, rgba(0,0,0,.65), transparent 70%); }
 @keyframes bob { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-5px); } }
 
 // ---------- ui ----------
 .brand { position: absolute; left: 344px; top: 4px; width: 620px; filter: drop-shadow(0 6px 14px rgba(0,0,0,.65)); }
 .brand img { width: 100%; }
+.brand { transition: left .35s, top .35s, width .35s; }
+.brand.title-page { left: 386px; top: 110px; width: 900px; }
 
 .utility { position: absolute; right: 34px; top: 26px; display: flex; gap: 14px; }
 .icon-btn { background: none; border: 0; padding: 0; width: 52px; height: 52px; cursor: pointer; filter: drop-shadow(0 3px 5px rgba(0,0,0,.7)); transition: transform .12s, filter .12s; }
@@ -63,14 +66,17 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
 .popover-close { position: absolute; right: 10px; top: 4px; background: none; border: 0; color: $gold; font-size: 26px; cursor: pointer; }
 
 .panel {
-  position: absolute; left: 214px; top: 186px; width: 880px; height: 640px; box-sizing: border-box;
+  position: absolute; box-sizing: border-box;
   padding: 26px 58px 34px;
   border: 42px solid transparent;
   border-image: url('/assets/game-menu/frames/ornate-empty-panel-frame.png') 138 fill / 42px stretch;
   filter: drop-shadow(0 14px 30px rgba(0,0,0,.65));
 }
+// each page gets its own container size
+.panel.p2 { left: 150px; top: 215px; width: 900px; height: 575px; }
+.panel.p3 { left: 346px; top: 210px; width: 980px; height: 575px; }
 .panel > * { margin-left: -2px; }
-.form { display: flex; flex-direction: column; gap: 6px; }
+.form { display: flex; flex-direction: column; gap: 10px; height: 100%; position: relative; }
 label, .block > label { font-family: $label-font; font-weight: 700; font-size: 20px; color: $gold; text-shadow: 0 2px 0 rgba(0,0,0,.8); letter-spacing: .02em; }
 .row { display: flex; align-items: center; gap: 22px; min-height: 40px; }
 .row > label { flex: 0 0 214px; }
@@ -121,6 +127,7 @@ input:focus-visible { outline: 2px solid $gold; outline-offset: 1px; }
 .seed > label { display: flex; align-items: center; gap: 10px; font-size: 18px; }
 .seed .dice { width: 30px; }
 .seed-box { display: flex; gap: 8px; align-items: center; margin-left: 40px; }
+.p3 .row.bottom { padding-right: 10px; }
 .seed-box input { width: 190px; height: 40px; padding: 0 12px; font: 600 18px $label-font; color: #efe6d5; background: linear-gradient(#150f14, #0d090d); border: 2px solid #6a4a22; border-radius: 5px; box-shadow: inset 0 3px 8px rgba(0,0,0,.8); }
 .seed-box input::-webkit-outer-spin-button, .seed-box input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .seed-box input { -moz-appearance: textfield; appearance: textfield; }
@@ -136,7 +143,7 @@ input:focus-visible { outline: 2px solid $gold; outline-offset: 1px; }
 .cta:disabled { cursor: not-allowed; filter: grayscale(.8) brightness(.6); }
 .cta-busy { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 22px $label-font; color: #1a120a; background: rgba(243,207,106,.9); border-radius: 8px; }
 
-.replay { position: absolute; left: 549px; top: 874px; width: 210px; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 4px 8px rgba(0,0,0,.7)); transition: transform .12s, filter .12s; }
+.replay { position: absolute; left: 731px; top: 858px; width: 210px; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 4px 8px rgba(0,0,0,.7)); transition: transform .12s, filter .12s; }
 .replay img { width: 100%; }
 .replay:hover, .replay:focus-visible { transform: translateY(-2px); filter: drop-shadow(0 0 10px rgba(255,190,70,.8)) brightness(1.1); outline: none; }
 
@@ -148,3 +155,40 @@ input:focus-visible { outline: 2px solid $gold; outline-offset: 1px; }
   .hero, .glow, .crest { animation: none !important; }
   .bgplane, .fgplane { transition: none; transform: none; }
 }
+
+// ---------- page 1: title ----------
+.title-block { position: absolute; left: 0; right: 0; top: 470px; display: flex; flex-direction: column; align-items: center; gap: 38px; }
+.credits { margin: 0; text-align: center; font-family: $label-font; text-shadow: 0 3px 0 rgba(0,0,0,.85), 0 0 18px rgba(0,0,0,.7); }
+.credits .by { display: block; font-size: 20px; letter-spacing: .24em; text-transform: uppercase; color: #b9a98c; margin-bottom: 8px; }
+.credits .names { font-size: 30px; font-weight: 700; color: $gold; letter-spacing: .04em; }
+
+// ornate wooden/gold button, same look as the Back plate
+.btn { position: relative; min-width: 230px; padding: 14px 38px; font: 700 26px $label-font; letter-spacing: .04em; color: #f6e7b6; text-shadow: 0 2px 0 rgba(0,0,0,.85); cursor: pointer;
+  background: linear-gradient(#4a3320, #2a1c12); border: 4px solid #c98a2b; border-radius: 10px;
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,.65), inset 0 2px 0 rgba(255,225,150,.25), 0 8px 14px rgba(0,0,0,.65);
+  transition: transform .14s, filter .14s; }
+.btn.big { min-width: 360px; padding: 20px 56px; font-size: 38px; }
+.btn:hover, .btn:focus-visible { transform: translateY(-2px); filter: drop-shadow(0 0 14px rgba(255,170,40,.85)) brightness(1.1); outline: none; }
+.btn:active { transform: translateY(2px); }
+
+// ---------- page 2 ----------
+.hero-block { gap: 12px; }
+.desc-box { margin-top: 6px; padding: 14px 20px; min-height: 124px; background: linear-gradient(#1a1319, #100b10); border: 2px solid #6a4a22; border-radius: 8px; box-shadow: inset 0 3px 8px rgba(0,0,0,.8), 0 0 0 2px rgba(0,0,0,.6); }
+.desc-box h3 { font-family: $label-font; font-size: 24px; color: $gold; margin: 0 0 6px; }
+.desc-box h3 .role { font-size: 18px; color: #d8c8a8; font-weight: 500; }
+.desc-box p { margin: 0 0 8px; font: 500 17px/1.45 'Inter', system-ui, sans-serif; color: #efe6d5; }
+.desc-box small { font: 500 13px 'Inter', sans-serif; color: #8b8090; }
+.desc-box small.ability { display: block; margin-top: 6px; font: 600 14px/1.35 'Inter', sans-serif; color: #f3cf6a; }
+.nav-row { position: absolute; left: 50%; bottom: -78px; transform: translateX(-50%); display: flex; align-items: center; gap: 26px; }
+.back-btn { width: 150px; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 6px 10px rgba(0,0,0,.7)); transition: transform .12s, filter .12s; }
+.back-btn img { width: 100%; }
+.back-btn:hover, .back-btn:focus-visible { transform: translateY(-2px); filter: drop-shadow(0 0 10px rgba(255,190,70,.8)) brightness(1.1); outline: none; }
+.p3-back { position: absolute; left: 346px; top: 850px; }
+
+// ---------- smooth page changes (elements are created by *ngIf, so the animation runs on entry) ----------
+@keyframes pageIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes heroIn { from { opacity: 0; } to { opacity: 1; } }
+.panel, .title-block, .replay, .p3-back { animation: pageIn .28s ease-out backwards; }
+.hero { animation: heroIn .2s ease-out, bob 3.2s ease-in-out .2s infinite; }
+.desc-box { min-height: 124px; }
+.panel { animation-delay: .12s; }

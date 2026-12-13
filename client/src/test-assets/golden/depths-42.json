@@ -173,14 +173,11 @@
     "type": "Parried",
     "payload": {
       "enemyId": "enemy-1",
-      "from": {
+      "pos": {
         "x": 6,
         "y": 1
       },
-      "to": {
-        "x": 7,
-        "y": 1
-      },
+      "facing": "RIGHT",
       "turns": 2
     }
   },
@@ -243,30 +240,72 @@
         "x": 5,
         "y": 1
       },
-      "path": [
+      "bolts": [
         {
-          "x": 6,
-          "y": 1
+          "direction": "UP",
+          "path": [],
+          "impact": {
+            "x": 5,
+            "y": 1
+          },
+          "result": "FIZZLE"
         },
         {
-          "x": 7,
-          "y": 1
+          "direction": "DOWN",
+          "path": [
+            {
+              "x": 5,
+              "y": 2
+            }
+          ],
+          "impact": {
+            "x": 5,
+            "y": 2
+          },
+          "result": "FIZZLE"
         },
         {
-          "x": 8,
-          "y": 1
+          "direction": "LEFT",
+          "path": [
+            {
+              "x": 4,
+              "y": 1
+            }
+          ],
+          "impact": {
+            "x": 4,
+            "y": 1
+          },
+          "result": "FIZZLE"
+        },
+        {
+          "direction": "RIGHT",
+          "path": [
+            {
+              "x": 6,
+              "y": 1
+            },
+            {
+              "x": 7,
+              "y": 1
+            },
+            {
+              "x": 8,
+              "y": 1
+            }
+          ],
+          "impact": {
+            "x": 8,
+            "y": 1
+          },
+          "result": "BANISHED",
+          "enemyId": "enemy-1",
+          "dest": {
+            "x": 12,
+            "y": 9
+          }
         }
-      ],
-      "impact": {
-        "x": 8,
-        "y": 1
-      },
-      "result": "BANISHED",
-      "enemyId": "enemy-1",
-      "dest": {
-        "x": 12,
-        "y": 9
-      }
+      ]
     }
   },
   {

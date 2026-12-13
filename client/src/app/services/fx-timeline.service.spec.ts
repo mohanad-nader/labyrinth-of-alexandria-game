@@ -44,7 +44,7 @@ describe('FxTimelineService', () => {
   it('Parried: parry ring, desaturate, 90 ms hit-stop', fakeAsync(() => {
     const spawns: SpawnRequest[] = [], overlays: string[] = [], stops: number[] = [];
     fx.spawn$.subscribe(v => spawns.push(v)); fx.overlay$.subscribe(v => overlays.push(v)); fx.hitStop$.subscribe(v => stops.push(v));
-    void fx.play([ev('Parried', { enemyId: 'e', from: P(3, 3), to: P(4, 3), turns: 2 })]);
+    void fx.play([ev('Parried', { enemyId: 'e', pos: P(3, 3), facing: 'RIGHT', turns: 2 })]);
     tick(300);
     expect(spawns[0].key).toBe('parry_ring');
     expect(overlays).toContain('desat');
@@ -70,22 +70,54 @@ describe('FxTimelineService', () => {
     tick(5); expect(pulses).toBe(1);
   }));
 
-  it('RiftFired: bolt travels 40 ms per tile (capped at 240), impact lands after the travel time', fakeAsync(() => {
+  const bolt = (direction: string, path: { x: number; y: number }[], from = P(5, 5), extra: object = {}) =>
+    ({ direction, path, impact: path.length ? path[path.length - 1] : from, result: 'FIZZLE', ...extra });
+  const row = (from: { x: number; y: number }, n: number, dx: number, dy: number) =>
+    Array.from({ length: n }, (_, i) => P(from.x + dx * (i + 1), from.y + dy * (i + 1)));
+
+  it('RiftFired: one bolt per direction, each travelling 40 ms per tile (capped at 240), impact after its own travel time', fakeAsync(() => {
     const spawns: SpawnRequest[] = [];
     fx.spawn$.subscribe(v => spawns.push(v));
-    void fx.play([ev('RiftFired', { from: P(1, 1), path: [P(2, 1), P(3, 1), P(4, 1)], impact: P(4, 1), result: 'FIZZLE' })]);
-    expect(spawns[0].key).toBe('rift_bolt');
-    expect(spawns[0].ms).toBe(120);
+    void fx.play([ev('RiftFired', { from: P(5, 5), bolts: [
+      bolt('UP', row(P(5, 5), 3, 0, -1)), bolt('DOWN', row(P(5, 5), 2, 0, 1)), bolt('LEFT', row(P(5, 5), 4, -1, 0)), bolt('RIGHT', row(P(5, 5), 1, 1, 0)),
+    ] })]);
+    const flying = spawns.filter(s => s.key === 'rift_bolt');
+    expect(flying.map(s => s.ms)).toEqual([120, 80, 160, 40]);
+    expect(flying.map(s => [s.toX, s.toY])).toEqual([[5, 2], [5, 7], [1, 5], [6, 5]]);
+    expect(flying.map(s => s.rot)).toEqual([-Math.PI / 2, Math.PI / 2, Math.PI, 0]);
     expect(spawns.some(s => s.key === 'rift_impact')).toBeFalse();
-    tick(121);
-    expect(spawns.some(s => s.key === 'rift_impact')).toBeTrue();
+    tick(41);
+    expect(spawns.filter(s => s.key === 'rift_impact').length).toBe(1);
+    tick(500);
+    expect(spawns.filter(s => s.key === 'rift_impact').length).toBe(4);
+  }));
+
+  it('RiftFired waits for the slowest bolt before the next event', async () => {
+    const waited = await new Promise<number>(resolve => {
+      const start = performance.now();
+      void fx.play([ev('RiftFired', { from: P(5, 5), bolts: [bolt('UP', row(P(5, 5), 1, 0, -1)), bolt('RIGHT', row(P(5, 5), 3, 1, 0))] })])
+        .then(() => resolve(performance.now() - start));
+    });
+    expect(waited).toBeGreaterThanOrEqual(115);
+  });
+
+  it('RiftFired draws nothing for a bolt that starts against a wall, and a banish spark appears at the destination', fakeAsync(() => {
+    const spawns: SpawnRequest[] = [];
+    fx.spawn$.subscribe(v => spawns.push(v));
+    void fx.play([ev('RiftFired', { from: P(1, 1), bolts: [
+      bolt('UP', [], P(1, 1)), bolt('LEFT', [], P(1, 1)),
+      bolt('RIGHT', row(P(1, 1), 2, 1, 0), P(1, 1), { result: 'BANISHED', enemyId: 'e1', dest: P(7, 7) }),
+    ] })]);
+    expect(spawns.filter(s => s.key === 'rift_bolt').length).toBe(1);
+    tick(80 + 120 + 1);
+    expect(spawns.some(s => s.key === 'spark' && s.x === 7 && s.y === 7)).toBeTrue();
     tick(500);
   }));
 
   it('RiftFired travel time never exceeds 240 ms however long the path', () => {
     const spawns: SpawnRequest[] = [];
     fx.spawn$.subscribe(v => spawns.push(v));
-    void fx.play([ev('RiftFired', { from: P(0, 0), path: Array.from({ length: 12 }, (_, i) => P(i, 0)), impact: P(11, 0), result: 'FIZZLE' })]);
+    void fx.play([ev('RiftFired', { from: P(0, 0), bolts: [bolt('RIGHT', Array.from({ length: 12 }, (_, i) => P(i + 1, 0)), P(0, 0))] })]);
     expect(spawns[0].ms).toBe(240);
   });
 
@@ -109,7 +141,7 @@ describe('FxTimelineService', () => {
   it('a normal turn never waits longer than the 280 ms budget', fakeAsync(() => {
     let done = false;
     const events = [ev('Dashed', { from: P(1, 1), to: P(3, 1) }), ev('Struck', { from: P(3, 1), target: P(4, 1), result: 'ENEMY' }),
-                    ev('Parried', { from: P(4, 1), to: P(5, 1), turns: 2 }), ev('LifeLost', { currentLives: 1, cause: 'WELL' })];
+                    ev('Parried', { enemyId: 'e', pos: P(4, 1), facing: 'RIGHT', turns: 2 }), ev('LifeLost', { currentLives: 1, cause: 'WELL' })];
     void fx.play(events).then(() => (done = true));
     tick(TURN_BUDGET_MS - 1);
     expect(done).toBeFalse();

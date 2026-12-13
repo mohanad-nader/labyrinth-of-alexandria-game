@@ -1,4 +1,4 @@
-.hud-panel { display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 68px); overflow-y: auto; padding-right: 2px; }
+.hud-panel { display: flex; flex-direction: column; gap: 10px; }
 .stats-card, .controls-card, .chronicle-card { background: var(--bg-panel); border: 1px solid rgba(212, 175, 55, 0.25); border-radius: 12px; padding: 12px 14px; }
 .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); gap: 8px; }
 .stat-row:last-child { border-bottom: none; }

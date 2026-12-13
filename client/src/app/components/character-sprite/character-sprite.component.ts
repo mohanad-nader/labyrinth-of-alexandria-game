@@ -20,7 +20,7 @@ const DIR_NAME: Record<Direction, string> = { UP: 'up', DOWN: 'down', LEFT: 'lef
   template: `
     <div class="facing-arrow" [attr.data-dir]="facing" aria-hidden="true"></div>
     @if (braced) { <div class="parry-aura" aria-hidden="true"></div> }
-    <div class="holder" #holder>
+    <div class="holder" #holder [style.filter]="manifest?.tint || null">
       <img class="ghost" #g3 alt="" /><img class="ghost" #g2 alt="" /><img class="ghost" #g1 alt="" />
       <img class="body" #body alt="Explorer" />
       @if (manifest?.lantern) {
@@ -45,6 +45,11 @@ const DIR_NAME: Record<Direction, string> = { UP: 'up', DOWN: 'down', LEFT: 'lef
 export class CharacterSpriteComponent implements AfterViewInit, OnDestroy {
   @Input() facing: Direction = 'DOWN';
   @Input() braced = false;
+  @Input() set forceCharacterId(id: string | undefined) {
+    this.forcedId = id;
+    if (id) void this.useCharacter(id);
+  }
+  private forcedId?: string;
   @ViewChild('holder', { static: true }) holder!: ElementRef<HTMLElement>;
   @ViewChild('body', { static: true }) body!: ElementRef<HTMLImageElement>;
   @ViewChild('g1', { static: true }) g1!: ElementRef<HTMLImageElement>;
@@ -67,7 +72,9 @@ export class CharacterSpriteComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.subs.push(
-      this.characters.selected$.subscribe(id => void this.useCharacter(id)),
+      this.characters.selected$.subscribe(id => {
+        if (!this.forcedId) void this.useCharacter(id);
+      }),
       this.fx.heroAnim$.subscribe(req => this.play(req))
     );
     this.zone.runOutsideAngular(() => { this.raf = requestAnimationFrame(t => this.frame(t)); });

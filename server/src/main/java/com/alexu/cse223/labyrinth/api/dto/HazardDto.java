@@ -7,9 +7,10 @@ import com.alexu.cse223.labyrinth.domain.model.Hazard;
  *
  * @param kind      hazard kind, currently always {@code CAVE_IN}
  * @param position  threatened cell
- * @param turnsLeft turns until it strikes
+ * @param turnsLeft    turns until it strikes
+ * @param warningTurns full warning length, so a client can show how close the strike is
  */
-public record HazardDto(String kind, PositionDto position, int turnsLeft) {
+public record HazardDto(String kind, PositionDto position, int turnsLeft, int warningTurns) {
 
     /**
      * Maps a domain hazard.
@@ -19,6 +20,6 @@ public record HazardDto(String kind, PositionDto position, int turnsLeft) {
      */
     public static HazardDto fromDomain(Hazard hazard) {
         return new HazardDto("CAVE_IN", PositionDto.fromDomain(hazard.getPosition()),
-            hazard.getTurnsLeft());
+            hazard.getTurnsLeft(), hazard.getWarningTurns());
     }
 }

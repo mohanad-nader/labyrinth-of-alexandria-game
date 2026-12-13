@@ -18,31 +18,33 @@ class CompassTest {
         return new Position(x, y);
     }
 
-    // ------------------------------------------------------------------ path-aware bearing
+    // ------------------------------------------------------------------ absolute, direct bearing
 
     @Test
-    @DisplayName("the arrow aims at the first step of the walk, not through the wall: exit is East, arrow says South")
-    void pathAwareAroundWall() {
+    @DisplayName("the needle points straight at the exit through the wall, ignoring the detour a walker would need")
+    void pointsThroughWallsNotAroundThem() {
         Maze m = TestMazes.wallBetween();
-        assertEquals(90.0, p(1, 1).bearingTo(p(3, 1)), EPS, "the straight-line bearing would be East");
-        assertEquals(180.0, Compass.computeNearestExitBearing(m, p(1, 1)), EPS);
+        assertEquals(90.0, p(1, 1).bearingTo(p(3, 1)), EPS, "the straight-line bearing is East");
+        assertEquals(90.0, Compass.computeNearestExitBearing(m, p(1, 1)), EPS);
     }
 
     @Test
-    @DisplayName("the arrow turns as the hero walks round the wall: South, then East at the gap, then North")
-    void arrowFollowsTheRoute() {
+    @DisplayName("the needle always matches the true bearing to the exit, never a path's first step")
+    void matchesTrueBearingEverywhere() {
         Maze m = TestMazes.wallBetween();
-        assertEquals(180.0, Compass.computeNearestExitBearing(m, p(1, 3)), EPS);
-        assertEquals(90.0, Compass.computeNearestExitBearing(m, p(1, 6)), EPS, "at the gap row the way is East");
-        assertEquals(0.0, Compass.computeNearestExitBearing(m, p(3, 6)), EPS, "past the gap the way is North");
-        assertEquals(0.0, Compass.computeNearestExitBearing(m, p(3, 3)), EPS);
+        Position exit = p(3, 1);
+        // a walker would have to go South first to get around the dividing wall, but the needle
+        // never reflects that detour: it always equals the plain, unobstructed bearing to the exit.
+        assertEquals(p(1, 3).bearingTo(exit), Compass.computeNearestExitBearing(m, p(1, 3)), EPS);
+        assertEquals(p(1, 6).bearingTo(exit), Compass.computeNearestExitBearing(m, p(1, 6)), EPS);
+        assertEquals(p(3, 6).bearingTo(exit), Compass.computeNearestExitBearing(m, p(3, 6)), EPS);
+        assertEquals(p(3, 3).bearingTo(exit), Compass.computeNearestExitBearing(m, p(3, 3)), EPS);
     }
 
     @Test
-    @DisplayName("in an open arena the first step of a shortest path is East or South (towards the far exit)")
+    @DisplayName("in an open arena the bearing is the true South-East line to the far exit")
     void openArena() {
-        double b = Compass.computeNearestExitBearing(TestMazes.arena(), p(1, 1));
-        assertTrue(b == 90.0 || b == 180.0, "unexpected bearing " + b);
+        assertEquals(135.0, Compass.computeNearestExitBearing(TestMazes.arena(), p(1, 1)), EPS);
     }
 
     @Test
@@ -55,9 +57,9 @@ class CompassTest {
     }
 
     @Test
-    @DisplayName("the arrow never points into a well when a safe first step exists")
-    void avoidsWells() {
-        assertEquals(180.0, Compass.computeNearestExitBearing(TestMazes.arenaWithWell(), p(1, 1)), EPS);
+    @DisplayName("a hazard between the hero and the exit does not bend the needle: it still points straight at the exit")
+    void ignoresHazardsBetween() {
+        assertEquals(135.0, Compass.computeNearestExitBearing(TestMazes.arenaWithWell(), p(1, 1)), EPS);
     }
 
     @Test
@@ -66,14 +68,14 @@ class CompassTest {
         assertEquals(0.0, Compass.computeNearestExitBearing(TestMazes.arena(), TestMazes.EXIT), EPS);
     }
 
-    // ------------------------------------------------------------------ nearest exit
+    // ------------------------------------------------------------------ nearest exit by straight-line distance
 
     @Test
-    @DisplayName("with two exits the one with the shorter walk wins, even if the other is closer as the crow flies")
-    void shorterWalkBeatsShorterDistance() {
+    @DisplayName("the exit nearer in a straight line wins, even if the walk to it is longer")
+    void nearerByDistanceWinsOverShorterWalk() {
         Maze m = TestMazes.shortcutTrap();
         assertTrue(p(4, 3).manhattanDistance(p(4, 1)) < p(4, 3).manhattanDistance(p(4, 6)));
-        assertEquals(180.0, Compass.computeNearestExitBearing(m, p(4, 3)), EPS, "must head for the south exit");
+        assertEquals(0.0, Compass.computeNearestExitBearing(m, p(4, 3)), EPS, "must point North, straight at the nearer exit");
     }
 
     @Test
@@ -92,17 +94,17 @@ class CompassTest {
         assertEquals(0.0, Compass.computeNearestExitBearing(m, p(1, 8)), EPS);
     }
 
-    // ------------------------------------------------------------------ unreachable exits
+    // ------------------------------------------------------------------ walls never change which exit is nearest
 
     @Test
-    @DisplayName("when the only exit is sealed off, the arrow falls back to the straight-line bearing (South-East)")
-    void unreachableFallsBackToStraightLine() {
+    @DisplayName("a wall sealing off the only exit still gets the true bearing to it: South-East")
+    void sealedExitStillGetsTrueBearing() {
         assertEquals(135.0, Compass.computeNearestExitBearing(TestMazes.walledOff(), p(1, 1)), EPS);
     }
 
     @Test
-    @DisplayName("an unreachable exit is ignored in favour of a reachable one, even if it is closer")
-    void unreachableExitIgnoredWhenAnotherIsReachable() {
+    @DisplayName("the nearer exit wins by straight-line distance even with a wall between hero and exit")
+    void nearerExitWinsDespiteWallBetween() {
         Cell[][] g = TestMazes.arenaGrid(10, 10);
         TestMazes.put(g, 1, 1, CellType.ENTRANCE);
         for (int y = 1; y <= 8; y++) {
@@ -112,12 +114,12 @@ class CompassTest {
         TestMazes.put(g, 3, 6, CellType.EXIT);
         Maze m = TestMazes.fromGrid("two", g);
         assertEquals(3, p(3, 1).manhattanDistance(p(6, 1)));
-        assertEquals(180.0, Compass.computeNearestExitBearing(m, p(3, 1)), EPS, "straight down column 3");
+        assertEquals(90.0, Compass.computeNearestExitBearing(m, p(3, 1)), EPS, "straight East at the nearer exit");
     }
 
     @Test
-    @DisplayName("with several sealed exits the fallback aims at the nearest one by distance")
-    void fallbackPicksNearestSealedExit() {
+    @DisplayName("with several walled-off exits the needle still aims at the nearest one by distance")
+    void nearestSealedExitByDistance() {
         Cell[][] g = TestMazes.arenaGrid(10, 10);
         TestMazes.put(g, 1, 1, CellType.ENTRANCE);
         for (int y = 1; y <= 8; y++) {
@@ -129,13 +131,14 @@ class CompassTest {
     }
 
     @Test
-    @DisplayName("an exit behind a cracked wall counts as unreachable until the wall is broken")
-    void crackedWallGate() {
+    @DisplayName("breaking a cracked wall never moves the exit, so the needle already pointed straight at it")
+    void crackedWallNeverAffectsTheBearing() {
         Maze m = TestMazes.crackedGate();
-        assertEquals(135.0, Compass.computeNearestExitBearing(m, p(1, 1)), EPS, "fallback while sealed");
+        double before = Compass.computeNearestExitBearing(m, p(1, 1));
+        assertEquals(135.0, before, EPS);
         m.setCellType(p(5, 4), CellType.FLOOR);
-        double b = Compass.computeNearestExitBearing(m, p(1, 1));
-        assertTrue(b == 90.0 || b == 180.0, "now a real path exists, got " + b);
+        double after = Compass.computeNearestExitBearing(m, p(1, 1));
+        assertEquals(before, after, EPS, "the exit did not move, so the true bearing is unchanged");
     }
 
     // ------------------------------------------------------------------ degenerate input

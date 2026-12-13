@@ -34,6 +34,36 @@ const P = (x, y) => ({ x, y });
 const ev = (type, data = {}) => ({ type, timestamp: Date.now(), data });
 const walkable = (x, y) => cells[y]?.[x] && !['WALL', 'CRACKED_WALL', 'RUBBLE'].includes(cells[y][x]);
 
+const RIFT_RANGE = 8, RIFT_BANISH_MIN = 6;
+
+/** One bolt of a Rift Gun shot (same payload as the server's RiftFired.bolts[]): runs to a wall, the range limit or the first enemy. */
+function riftBolt(g, from, direction) {
+  const [dx, dy] = DIRS[direction];
+  const path = [];
+  let x = from.x, y = from.y, target = null;
+  for (let i = 0; i < RIFT_RANGE && !target; i++) {
+    x += dx; y += dy;
+    if (!walkable(x, y)) break;
+    path.push(P(x, y));
+    target = g.enemies.find(e => e.position.x === x && e.position.y === y) ?? null;
+  }
+  const impact = path.at(-1) ?? from;
+  if (!target) return { direction, path, impact, result: 'FIZZLE' };
+  const dest = banishDestination(g, from);
+  target.position = dest;
+  target.staggered = 2;
+  return { direction, path, impact, result: 'BANISHED', enemyId: target.id, dest };
+}
+
+/** First free floor cell at least RIFT_BANISH_MIN from the hero (the hero's own cell if the maze has none). */
+function banishDestination(g, from) {
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const free = cells[y][x] === 'FLOOR' && !g.enemies.some(e => e.position.x === x && e.position.y === y);
+    if (free && Math.abs(x - from.x) + Math.abs(y - from.y) >= RIFT_BANISH_MIN) return P(x, y);
+  }
+  return from;
+}
+
 function hud(g) {
   const h = g.hero, bearing = Math.round((Math.atan2(22 - h.position.x, -(16 - h.position.y)) * 180) / Math.PI + 360) % 360;
   return { lives: h.lives, position: h.position, turnNumber: g.turnNumber, compassBearing: bearing, compassDirection: 'SE', gemsCollected: h.gemsCollected, level: g.level,
@@ -90,9 +120,9 @@ function act(g, spec) {
     case 'FOCUS': if (h.soul < 3) fail('Not enough Soul'); h.soul -= 3; h.lives = Math.min(5, h.lives + 1); events.push(ev('Focused', { lives: h.lives, soul: h.soul })); break;
     case 'FIRE': {
       if (h.riftCharges < 1) fail('Rift Gun is empty: collect a gem');
-      h.riftCharges--; const path = []; let x = from.x, y = from.y;
-      for (let i = 0; i < 8; i++) { x += dx; y += dy; if (cells[y]?.[x] === 'WALL') break; path.push(P(x, y)); }
-      events.push(ev('RiftFired', { from, path, impact: path.at(-1) ?? from, result: 'FIZZLE' }));
+      h.riftCharges--;
+      const bolts = Object.keys(DIRS).map(d => riftBolt(g, from, d));
+      events.push(ev('RiftFired', { from, bolts }));
       break;
     }
     default: fail('Unknown or disabled action: ' + spec.type);

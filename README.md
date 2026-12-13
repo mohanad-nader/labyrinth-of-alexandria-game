@@ -34,7 +34,7 @@ You start at the entrance with **3 lives** (maximum 5). Step on an exit to win; 
 | Loophole | Teleport to the paired passage |
 | Guardian | Contact costs a life and returns you to the entrance |
 | Gem | +1 life, up to 5 |
-| Brass compass | Points along the shortest path towards an exit |
+| Brass compass | Absolute needle: always points straight (as the crow flies) at the nearest exit |
 
 **Visibility:** torchlight fog of war (radius 3) with memory of explored cells. `F` toggles a map flare.
 
@@ -68,10 +68,10 @@ You start at the entrance with **3 lives** (maximum 5). Step on an exit to win; 
 | `R` | Restart | Both |
 | `F` | Toggle map flare | Both |
 | `Shift` + direction | Dash two cells | `DEPTHS` |
-| `J` | Strike the cell you face | `DEPTHS` |
-| `K` | Parry | `DEPTHS` |
+| `J` | Strike the cell you face: an enemy is staggered and knocked back one cell, shoving any enemies behind it (round a corner if a wall is in the way); a second hit on a staggered enemy slays it | `DEPTHS` |
+| `K` | Parry: an enemy that reaches you is stunned for 2 turns on the tile it came from, and you turn to face it | `DEPTHS` |
 | `H` | Focus: spend Soul to heal | `DEPTHS` |
-| `L` | Fire the Rift Gun (charged by gems) | `DEPTHS` |
+| `L` | Fire the Rift Gun: one bolt in each of the four directions (charged by gems) | `DEPTHS` |
 
 ## Architecture
 
@@ -187,9 +187,9 @@ Restart returns a **new** `gameId`.
 
 | Endpoint | Fields |
 |---|---|
-| `POST /api/games` | `mazeId` and `level` (required); `playerName`, `seed`, `ruleSet` (optional) |
+| `POST /api/games` | `mazeId` and `level` (required); `playerName`, `seed`, `ruleSet`, `characterId` (optional) |
 | `POST .../moves` | `direction`: `UP`, `DOWN`, `LEFT`, `RIGHT` |
-| `POST .../actions` | `type`: `MOVE`, `DASH`, `STRIKE`, `PARRY`, `FOCUS`, `FIRE`; `direction` for `MOVE` and `DASH` |
+| `POST .../actions` | `type`: `MOVE`, `DASH`, `STRIKE`, `PARRY`, `FOCUS`, `FIRE`, `SPECIAL`, `TURN`; `direction` for `MOVE` and `DASH` |
 
 ### Errors
 
@@ -260,3 +260,30 @@ No server? `node client/scripts/mock-server.mjs 8080`.
 
 Golden trace: `server/src/test/resources/golden/depths-42.json` ships empty; record it once with
 `mvn test -Dtest=GoldenTraceTest -Dgolden.record=true`. Until then the client tests use their bundled sample.
+
+## Recent Updates — Special Abilities & Tutorial Level
+
+### Controls
+- Special Ability: **`H`** (available after 5 turns, status shown next to Parry in the game HUD)
+- Focus: **`G`**
+
+### Character Special Abilities & Roles
+- **Mohanad (The Strategist)** (`smasher`): Spend 1 Rift charge to teleport to a random portal (`LOOPHOLE`). Passive: after losing a life, all enemies (including unexplored areas) are revealed before the next turn, with large golden directional arrows pointing to off-screen enemies.
+- **Ziad (The Engineer)** (`ziad`): Place a blocking obstacle behind him (currently rendered as a blue barrier, lasts 4 turns).
+- **Adham (The Decoy)** (`adham`): Place a decoy that all enemies prioritize (lasts 6 turns or until hit).
+- **Badr (The Evader)** (`badr`): Jump 2 squares over falling rocks (`RUBBLE`/cave-ins) or holes (`WELL`).
+- **Omar (The Path Maker)** (`omar`): Break any interior wall with a pickaxe. Passive: cracked walls require no pickaxe.
+
+Hero roles and ability descriptions are displayed on the hero-select screen, and `characterId` carries over across stages (`nextStageRequest`).
+
+### Interactive Tutorial Level (`tutorial`)
+Added before Stage 1 in the campaign (`CATACOMB` theme, thin 1-tile-wide corridors, Mohanad as the hero, and a left-side Anubis guide box with step-by-step instructions):
+1. **Compass, Hazards, Pickaxe, Rubble & Cracked Wall**: Compass highlight + pointer arrow (advances after moving and 2s), holes (`WELL`), Pickaxe pickup, real cave-in warning 2 blocks before the wall, rubble clearing (`J`), cracked wall breaking (`J`), and `EXIT`.
+2. **Portal Escape**: Surrounded by Sentinels in a trapped chamber; teleport via paired portal to the exit chamber while an enemy chases from above, then reach the `EXIT`.
+3. **Strike & Knockback**: Press `J` to knock back (1s delay before next step; pressing `K` resets).
+4. **Parry & Kill**: Press `K` to stun (no `J` prompt until stunned), then `J` to slay (knocking back unstunned resets).
+5. **Turn Skipping**: Pass a turn with `J` when an enemy is 2 tiles away, then Parry (`K`) + Strike (`J`).
+6. **Diamond & Rift Gun**: Collect the diamond and fire with `L`.
+7. **Red Eyes in the Dark**: Spot glowing red eyes (`••`) beyond lamplight and defeat the Sentinel.
+8. **Ankh (Sun-Blessing)**: Pick up the Ankh for temporary invincibility and slay the Sentinel on contact.
+9. **Special Ability**: Press `H` to activate Mohanad's special ability and complete the tutorial.

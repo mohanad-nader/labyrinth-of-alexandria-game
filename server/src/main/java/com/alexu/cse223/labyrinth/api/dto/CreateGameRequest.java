@@ -8,6 +8,7 @@ public class CreateGameRequest {
     private String level;
     private Long seed;
     private String ruleSet;
+    private String characterId;
 
     /** Creates an empty request for JSON binding. */
     public CreateGameRequest() {
@@ -57,4 +58,10 @@ public class CreateGameRequest {
 
     /** @param ruleSet {@code CLASSIC} or {@code DEPTHS} */
     public void setRuleSet(String ruleSet) { this.ruleSet = ruleSet; }
+
+    /** @return selected character ID, may be {@code null} */
+    public String getCharacterId() { return characterId; }
+
+    /** @param characterId selected character ID */
+    public void setCharacterId(String characterId) { this.characterId = characterId; }
 }

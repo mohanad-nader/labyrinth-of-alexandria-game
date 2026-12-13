@@ -9,6 +9,14 @@ export interface CharacterManifest {
   id: string;
   name: string;
   author: string;
+  /** short role label shown beside the hero name on the hero-select screen */
+  role?: string;
+  /** short lore blurb shown on the hero-select screen */
+  description?: string;
+  /** special ability description shown on the hero-select screen */
+  ability?: string;
+  /** optional CSS filter (e.g. hue-rotate) so several heroes can share one sprite set */
+  tint?: string;
   frameSize: [number, number];
   anchor: 'bottom-center';
   displayHeightTiles: number;

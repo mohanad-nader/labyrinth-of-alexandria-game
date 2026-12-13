@@ -13,12 +13,20 @@ const STORAGE_KEY = 'labyrinth.character';
 export class CharacterService {
   readonly selected$ = new BehaviorSubject<string>(this.readSaved() ?? 'smasher') /* roster "default" is applied in roster() when nothing is saved */;
   private cache = new Map<string, CharacterManifest>();
+  private rosterPromise: Promise<CharacterManifest[]> | null = null;
+  /** Filled once the roster has loaded, so a re-created screen can render it on its very first frame (no empty flash). */
+  cachedRoster: CharacterManifest[] | null = null;
 
   private readSaved(): string | null {
     try { return localStorage.getItem(STORAGE_KEY); } catch { return null; }
   }
 
-  async roster(): Promise<CharacterManifest[]> {
+  roster(): Promise<CharacterManifest[]> {
+    if (!this.rosterPromise) this.rosterPromise = this.fetchRoster().then(r => (this.cachedRoster = r), e => { this.rosterPromise = null; throw e; });
+    return this.rosterPromise;
+  }
+
+  private async fetchRoster(): Promise<CharacterManifest[]> {
     const r = await (await fetch(`${CHARACTERS_ROOT}/characters.json`)).json();
     if (!this.readSaved() && typeof r.default === 'string') this.selected$.next(r.default);
     const all = await Promise.all((r.roster as { id: string; path: string }[]).map(e => this.load(e.id, e.path).catch(() => null)));

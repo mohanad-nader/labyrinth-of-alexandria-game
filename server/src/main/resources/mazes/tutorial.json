@@ -1,0 +1,17 @@
+{
+  "id": "tutorial",
+  "name": "Catacomb Training",
+  "width": 11,
+  "height": 8,
+  "cells": [
+    "WWWWWWWWWWW",
+    "WE.P....W.W",
+    "W.WWWWWWW.W",
+    "W.....W.W.W",
+    "WWW.WWWWW.W",
+    "W.......W.W",
+    "W.WWWWW..XW",
+    "WWWWWWWWWWW"
+  ],
+  "loopholePairs": []
+}

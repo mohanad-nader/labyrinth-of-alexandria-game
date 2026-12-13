@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Subject } from 'rxjs';
-import { GameEventDto } from '../models/game-state.model';
+import { GameEventDto, RiftBoltDto } from '../models/game-state.model';
 import { CameraService } from './camera.service';
 
 /** Sentinel target: "fly to the Rift Gun icon in the HUD". The overlay resolves it from the registered DOM anchor. */
@@ -128,7 +128,7 @@ export class FxTimelineService {
     ParryStance: _ => { this.heroAnim$.next({ name: 'parry', ms: 280 }); return 0; },
     Parried: d => {
       this.heroAnim$.next({ name: 'parry', ms: 280 });
-      this.spawn$.next({ key: 'parry_ring', ...this.pos(d.from) });
+      this.spawn$.next({ key: 'parry_ring', ...this.pos(d.pos) });
       this.overlay$.next('desat');
       this.hitStop$.next(90);
       return 90;
@@ -157,13 +157,18 @@ export class FxTimelineService {
       return 0;
     },
     RiftFired: d => {
-      const ms = Math.min((d.path?.length ?? 1) * 40, 240);
       this.heroAnim$.next({ name: 'fire', ms: 200 });
-      this.spawn$.next({ key: 'rift_bolt', ...this.pos(d.from), toX: d.impact.x, toY: d.impact.y, rot: this.angle(d.from, d.impact), ms });
-      setTimeout(() => this.spawn$.next({ key: 'rift_impact', ...this.pos(d.impact) }), ms);
-      if (d.dest) setTimeout(() => this.spawn$.next({ key: 'spark', ...this.pos(d.dest), ms: 350 }), ms + 120);
+      let slowest = 0;
+      for (const bolt of (d.bolts ?? []) as RiftBoltDto[]) {
+        if (bolt.path.length === 0) continue;                    // wall right next to the hero: nothing to draw
+        const ms = Math.min(bolt.path.length * 40, 240);
+        slowest = Math.max(slowest, ms);
+        this.spawn$.next({ key: 'rift_bolt', ...this.pos(d.from), toX: bolt.impact.x, toY: bolt.impact.y, rot: this.angle(d.from, bolt.impact), ms });
+        setTimeout(() => this.spawn$.next({ key: 'rift_impact', ...this.pos(bolt.impact) }), ms);
+        if (bolt.dest) setTimeout(() => this.spawn$.next({ key: 'spark', ...this.pos(bolt.dest), ms: 350 }), ms + 120);
+      }
       this.shake$.next({ amp: 3, ms: 100 });
-      return ms;
+      return slowest;
     },
     PickupSpawned: d => { this.spawn$.next({ key: 'spark', ...this.pos(d.pos), ms: 400 }); return 0; },
     PickupCollected: d => {

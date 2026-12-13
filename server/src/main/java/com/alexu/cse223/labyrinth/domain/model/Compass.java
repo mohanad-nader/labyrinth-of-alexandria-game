@@ -1,11 +1,10 @@
 package com.alexu.cse223.labyrinth.domain.model;
 
-import java.util.List;
-
 /**
  * Domain service/helper representing the explorer's small brass compass.
- * Computes path-aware bearing toward the nearest reachable exit (falling back to
- * straight-line bearing if already on the exit or if no path exists).
+ * The needle is absolute: it always reports the true, straight-line bearing to the
+ * nearest exit, as the crow flies. It never routes around walls, hazards or dead
+ * ends, and it never changes meaning depending on which way the hero is facing.
  */
 public final class Compass {
 
@@ -15,10 +14,10 @@ public final class Compass {
     }
 
     /**
-     * Computes the compass bearing in degrees from the hero's position toward the nearest exit.
-     * Uses path-aware BFS so the arrow guides the explorer around walls rather than pointing
-     * blindly into solid stone: it aims at the first step of the shortest path. If no exit is
-     * reachable it falls back to the straight-line bearing to the closest exit by Manhattan distance.
+     * Computes the compass bearing in degrees from the hero's position straight toward the
+     * nearest exit. "Nearest" is the exit with the smallest Manhattan distance from the hero
+     * (ties keep the first exit in the maze's exit list); the bearing to it is then the true,
+     * unobstructed direction, regardless of any wall standing between the hero and that exit.
      *
      * @param maze         current labyrinth
      * @param heroPosition hero's current coordinate
@@ -30,29 +29,19 @@ public final class Compass {
             return 0.0;
         }
 
-        List<Position> bestPath = null;
-        Position fallbackTarget = maze.getExits().get(0);
-        int bestManhattan = Integer.MAX_VALUE;
-
+        Position nearestExit = null;
+        int bestDistance = Integer.MAX_VALUE;
         for (Position exit : maze.getExits()) {
             if (heroPosition.equals(exit)) {
                 return 0.0;
             }
-            int manhattan = heroPosition.manhattanDistance(exit);
-            if (manhattan < bestManhattan) {
-                bestManhattan = manhattan;
-                fallbackTarget = exit;
-            }
-            List<Position> path = maze.findShortestPathForHero(heroPosition, exit);
-            if (!path.isEmpty() && (bestPath == null || path.size() < bestPath.size())) {
-                bestPath = path;
+            int distance = heroPosition.manhattanDistance(exit);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                nearestExit = exit;
             }
         }
-
-        Position aimTarget = (bestPath != null && !bestPath.isEmpty())
-                ? bestPath.get(0)
-                : fallbackTarget;
-        return heroPosition.bearingTo(aimTarget);
+        return heroPosition.bearingTo(nearestExit);
     }
 
     /**

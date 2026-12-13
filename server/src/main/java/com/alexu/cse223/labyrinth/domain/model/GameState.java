@@ -36,7 +36,10 @@ public class GameState {
     private final List<Hazard> hazards = new ArrayList<>();
     private final List<Pickup> pickups = new ArrayList<>();
     private final List<RespawnEntry> respawns = new ArrayList<>();
+    private final List<Obstacle> obstacles = new ArrayList<>();
+    private Decoy decoy;
     private int nextCaveInTurn;
+    private int tutorialStep;
 
     /**
      * Constructs a complete GameState (typically invoked by {@code GameSessionBuilder}).
@@ -255,4 +258,27 @@ public class GameState {
 
     /** @param turn turn number of the next cave-in warning */
     public void setNextCaveInTurn(int turn) { this.nextCaveInTurn = turn; }
+
+    /** @return live, mutable list of temporary obstacles on the board */
+    public List<Obstacle> getObstacles() { return obstacles; }
+
+    /** @return true if an active obstacle occupies {@code p} */
+    public boolean hasObstacleAt(Position p) {
+        return obstacles.stream().anyMatch(o -> o.getPosition().equals(p) && o.getTurnsLeft() > 0);
+    }
+
+    /** @return active decoy on the board, or null if none */
+    public Decoy getDecoy() { return decoy; }
+
+    /** @param decoy active decoy, or null to clear */
+    public void setDecoy(Decoy decoy) { this.decoy = decoy; }
+
+    /** @return current tutorial wave (1..6), or 0 for normal levels */
+    public int getTutorialStep() { return tutorialStep; }
+
+    /** @param tutorialStep current tutorial wave (1..6), or 0 */
+    public void setTutorialStep(int tutorialStep) { this.tutorialStep = tutorialStep; }
+
+    /** @return true if this session is the interactive tutorial level */
+    public boolean isTutorial() { return "tutorial".equals(maze.getId()); }
 }

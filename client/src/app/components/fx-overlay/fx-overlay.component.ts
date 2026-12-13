@@ -3,6 +3,7 @@ import { Subscription } from 'rxjs';
 import { profileOf } from '../../data/theme-profile';
 import { CameraService, TILE } from '../../services/camera.service';
 import { FxTimelineService, HUD_GUN, OverlayCommand, SpawnRequest } from '../../services/fx-timeline.service';
+import { QualityService } from '../../services/quality.service';
 import { SpriteService } from '../../services/sprite.service';
 import { prefersReducedMotion } from '../../util/reduced-motion';
 
@@ -19,11 +20,17 @@ const GRAVITY = 0.0016;   // px per ms^2
 @Component({
   selector: 'app-fx-overlay',
   standalone: true,
-  template: `<canvas #c aria-hidden="true"></canvas>`,
-  styles: [`canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 40; }`]
+  template: `<canvas #amb class="amb" aria-hidden="true"></canvas><canvas #c aria-hidden="true"></canvas>`,
+  styles: [`canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 40; } canvas.amb { z-index: 39; }`]
 })
 export class FxOverlayComponent implements AfterViewInit, OnDestroy {
   @ViewChild('c', { static: true }) canvasRef!: ElementRef<HTMLCanvasElement>;
+  /** Dust motes live on their own HALF-resolution canvas: it is redrawn at 30 fps, and every redraw is a full-canvas commit to the compositor. */
+  @ViewChild('amb', { static: true }) ambRef!: ElementRef<HTMLCanvasElement>;
+  private actx!: CanvasRenderingContext2D;
+  private readonly ambRes = 0.5;
+  private ambDirty = false;
+  private bigDirty = false;
 
   private ctx!: CanvasRenderingContext2D;
   private raf = 0;
@@ -38,12 +45,18 @@ export class FxOverlayComponent implements AfterViewInit, OnDestroy {
   private pulseStart = -1;
   private debrisImgs = new Map<string, HTMLImageElement>();
   private dpr = 1;
+  private rect: DOMRect | null = null;
+  private rectEl: HTMLElement | null = null;
+  private rectScale = 0;
+  private rectAt = 0;
+  private ambAcc = 0;
 
-  constructor(private fx: FxTimelineService, private camera: CameraService, private sprite: SpriteService, private zone: NgZone) {}
+  constructor(private fx: FxTimelineService, private camera: CameraService, private sprite: SpriteService, private zone: NgZone, private quality: QualityService) {}
 
   ngAfterViewInit(): void {
     const canvas = this.canvasRef.nativeElement;
     this.ctx = canvas.getContext('2d')!;
+    this.actx = this.ambRef.nativeElement.getContext('2d')!;
     this.resize();
     window.addEventListener('resize', this.onResize);
     this.subs.push(
@@ -67,6 +80,10 @@ export class FxOverlayComponent implements AfterViewInit, OnDestroy {
     this.dpr = 1;
     c.width = window.innerWidth;
     c.height = window.innerHeight;
+    const a = this.ambRef.nativeElement;
+    a.width = Math.ceil(window.innerWidth * this.ambRes);
+    a.height = Math.ceil(window.innerHeight * this.ambRes);
+    this.ambDirty = false; this.bigDirty = false;
   }
 
   // ---------------------------------------------------------------- commands
@@ -110,24 +127,56 @@ export class FxOverlayComponent implements AfterViewInit, OnDestroy {
   }
 
   // ---------------------------------------------------------------- frame loop
+  /** getBoundingClientRect forces layout; the board only moves on resize/fit, so refresh it a few times a second instead of per call. */
+  private boardRect(now: number): DOMRect | null {
+    const el = this.camera.viewportEl;
+    if (!el) { this.rect = null; this.rectEl = null; return null; }
+    if (!this.rect || el !== this.rectEl || this.camera.scale !== this.rectScale || now - this.rectAt > 250) {
+      this.rect = el.getBoundingClientRect(); this.rectEl = el; this.rectScale = this.camera.scale; this.rectAt = now;
+    }
+    return this.rect;
+  }
+
   private loop(now: number): void {
     const dt = Math.min(50, now - (this.last || now));
     this.last = now;
-    const ctx = this.ctx;
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-    this.drawAmbient(ctx, dt);
-    this.drawSprites(ctx, now);
-    this.drawRocks(ctx, dt, now);
-    this.drawScreenFx(ctx, now);
+    this.ambAcc += dt;
+    const active = this.sprites.length > 0 || this.rocks.length > 0 || this.dustStart >= 0 || this.flashStart >= 0 || this.pulseStart >= 0;
+
+    // big canvas: only touched while an effect is playing (+ one final clear). An untouched canvas costs the compositor nothing.
+    if (active || this.bigDirty) {
+      const ctx = this.ctx;
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      if (active) {
+        this.drawSprites(ctx, now);
+        this.drawRocks(ctx, dt, now);
+        this.drawScreenFx(ctx, now);
+      }
+      this.bigDirty = active;
+    }
+
+    // ambient dust: small canvas, 30 fps, only while a board is on screen
+    if (this.camera.viewportEl && this.quality.ambient) {
+      if (this.ambAcc >= 33) {
+        const a = this.actx, r = this.ambRes;
+        a.setTransform(r, 0, 0, r, 0, 0);
+        a.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        this.drawAmbient(a, Math.min(100, this.ambAcc), now);
+        this.ambAcc = 0; this.ambDirty = true;
+      }
+    } else if (this.ambDirty) {
+      this.actx.setTransform(1, 0, 0, 1, 0, 0);
+      this.actx.clearRect(0, 0, this.ambRef.nativeElement.width, this.ambRef.nativeElement.height);
+      this.motes.length = 0; this.ambDirty = false; this.ambAcc = 0;
+    }
     this.raf = requestAnimationFrame(t => this.loop(t));
   }
 
   /** Tile coordinates -> page pixels, or null when the board is not on screen. */
   private toPage(tx: number, ty: number): { x: number; y: number } | null {
-    const el = this.camera.viewportEl;
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
+    const r = this.boardRect(performance.now());
+    if (!r) return null;
     const k = this.camera.scale;
     return { x: r.left + (tx * TILE - this.camera.x + this.camera.shakeX) * k, y: r.top + (ty * TILE - this.camera.y + this.camera.shakeY) * k };
   }
@@ -211,10 +260,10 @@ export class FxOverlayComponent implements AfterViewInit, OnDestroy {
   }
 
   // ---------------------------------------------------------------- ambient particles (presentation-only randomness)
-  private drawAmbient(ctx: CanvasRenderingContext2D, dt: number): void {
+  private drawAmbient(ctx: CanvasRenderingContext2D, dt: number, now: number): void {
     const el = this.camera.viewportEl;
     if (!el || prefersReducedMotion()) { this.motes.length = 0; return; }
-    const r = el.getBoundingClientRect();
+    const r = this.boardRect(now)!;
     const p = profileOf(this.camera.theme).particles;
     this.moteBudget += (p.rate * dt) / 1000 * 3;
     while (this.moteBudget >= 1 && this.motes.length < 28) {

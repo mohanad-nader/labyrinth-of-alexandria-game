@@ -1,73 +1,8 @@
 <aside class="hud-panel" *ngIf="hud$ | async as hud">
-  <app-compass [bearing]="hud.compassBearing" [directionLabel]="hud.compassDirection"></app-compass>
-
   <div class="stats-card">
-    <div class="stat-row">
-      <span class="label">Vitality</span>
-      <span class="hearts" role="img" [attr.aria-label]="hud.lives + ' lives remaining'">
-        <span *ngFor="let full of heartSlots(hud.lives)" class="ico"><span class="spr" [ngStyle]="icon('heart', full)"></span></span>
-      </span>
-    </div>
-
-    <ng-container *ngIf="hud.status as st">
-      <div class="stat-row">
-        <span class="label">Soul</span>
-        <span class="orbs" role="img" [attr.aria-label]="'Soul ' + st.soul + ' of ' + st.maxSoul">
-          <span *ngFor="let full of pips(st.soul, st.maxSoul)" class="ico"><span class="spr" [ngStyle]="icon('soul_orb', full)"></span></span>
-        </span>
-      </div>
-
-      <div class="stat-row gun-row">
-        <span class="label">Rift Gun</span>
-        <span class="gun-wrap">
-          <span #gun class="gun" [class.pulse]="gunPulse" [class.charged]="st.riftCharges > 0" aria-hidden="true">
-            <span class="spr" [ngStyle]="gunStyle(st.riftCharges)"></span>
-          </span>
-          <span class="pips" [attr.aria-label]="st.riftCharges + ' of ' + st.riftMax + ' rift charges'" role="img">
-            <i *ngFor="let on of pips(st.riftCharges, st.riftMax)" class="pip lapis" [class.on]="on"></i>
-          </span>
-        </span>
-      </div>
-
-      <div class="stat-row">
-        <span class="label">Dash</span>
-        <span class="value mono" [class.ready]="st.dashCooldown === 0">{{ st.dashCooldown === 0 ? 'ready' : 'in ' + st.dashCooldown }}</span>
-      </div>
-      <div class="stat-row">
-        <span class="label">Parry</span>
-        <span class="value mono" [class.ready]="st.parryCooldown === 0">{{ st.parryCooldown === 0 ? 'ready' : 'in ' + st.parryCooldown }}</span>
-      </div>
-      <div class="stat-row">
-        <span class="label">Pickaxe</span>
-        <span class="value mono icon-val">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 4l6 6M4 20l10-10M12 2c3 0 7 2 10 5l-3 3c-2-2-4-3-7-3"/></svg>
-          ×{{ st.pickaxeCharges }}
-        </span>
-      </div>
-      <div class="stat-row" *ngIf="st.effects.length">
-        <span class="label">Effects</span>
-        <span class="chips">
-          <span *ngFor="let e of st.effects" class="chip" [class.buff]="e.id === 'SUN_BLESSED'" [class.debuff]="e.id === 'LAMP_GUTTER'">
-            {{ effectLabel(e.id) }} <b class="mono">{{ e.turnsLeft }}</b>
-          </span>
-        </span>
-      </div>
-    </ng-container>
-
     <div class="stat-row">
       <span class="label">Position</span>
       <span class="value mono">({{ hud.position.x }}, {{ hud.position.y }})</span>
-    </div>
-    <div class="stat-row">
-      <span class="label">Turn</span>
-      <span class="value mono">{{ hud.turnNumber }}</span>
-    </div>
-    <div class="stat-row">
-      <span class="label">Gems</span>
-      <span class="value mono gem-val icon-val">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L4 10l8 12 8-12-8-8z"/></svg>
-        {{ hud.gemsCollected }}
-      </span>
     </div>
     <div class="stat-row">
       <span class="label">Level</span>
@@ -101,13 +36,17 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V7l8-4z"/></svg>
         Parry
       </button>
-      <button type="button" class="act-btn" (click)="act({ type: 'FOCUS' })" aria-label="Focus (H)">
+      <button type="button" class="act-btn" (click)="act({ type: 'FOCUS' })" aria-label="Focus (G)">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
         Focus
       </button>
       <button type="button" class="act-btn lapis" (click)="act({ type: 'FIRE' })" [disabled]="st.riftCharges === 0" aria-label="Fire Rift Gun (L)">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
         Fire
+      </button>
+      <button type="button" class="act-btn" (click)="act({ type: 'SPECIAL' })" [disabled]="(st.specialCooldown ?? 0) > 0" aria-label="Special Ability (H)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8L12 2z"/></svg>
+        Special
       </button>
     </div>
 
@@ -132,8 +71,6 @@
       </button>
     </div>
   </div>
-
-  <div class="warning-banner" role="status" aria-live="assertive" *ngIf="statusBanner$ | async as msg">{{ msg }}</div>
 
   <div class="chronicle-card">
     <div class="chronicle-title">Catacomb Chronicle</div>

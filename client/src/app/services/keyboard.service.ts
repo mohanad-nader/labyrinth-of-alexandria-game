@@ -21,6 +21,9 @@ export class KeyboardService {
     ArrowRight: 'RIGHT', d: 'RIGHT', D: 'RIGHT'
   };
 
+  /** Set by the board while the pause screen is open: the game ignores every key. */
+  paused = false;
+
   constructor(
     private gameStateService: GameStateService,
     private mazeRender: MazeRenderService
@@ -36,14 +39,15 @@ export class KeyboardService {
     switch (e.key.toLowerCase()) {
       case 'j': return { type: 'STRIKE' };
       case 'k': return { type: 'PARRY' };
-      case 'h': return { type: 'FOCUS' };
+      case 'h': return { type: 'SPECIAL' };
       case 'l': return { type: 'FIRE' };
+      case 'g': return { type: 'FOCUS' };
       default: return null;
     }
   }
 
   private handles(e: KeyboardEvent): boolean {
-    if (e.ctrlKey || e.metaKey) return false;
+    if (this.paused || e.ctrlKey || e.metaKey) return false;
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return false;
     const k = e.key.toLowerCase();

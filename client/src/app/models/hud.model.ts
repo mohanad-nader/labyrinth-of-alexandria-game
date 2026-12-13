@@ -16,6 +16,8 @@ export interface HeroStatus {
   pickaxeCharges: number;
   dashCooldown: number;
   parryCooldown: number;
+  specialCooldown?: number;
+  characterId?: string;
   facing: Direction;
   effects: EffectDto[];
 }

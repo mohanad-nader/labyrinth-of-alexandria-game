@@ -20,11 +20,21 @@ import java.util.Map;
  */
 public record HeroStatusDto(int soul, int maxSoul, int riftCharges, int riftMax, int lampRadius,
                             int pickaxeCharges, int dashCooldown, int parryCooldown,
+                            int specialCooldown, String characterId,
                             String facing, List<EffectDto> effects) {
 
     /** Copies the effect list so the record stays immutable. */
     public HeroStatusDto {
+        characterId = characterId == null ? "" : characterId;
         effects = List.copyOf(effects);
+    }
+
+    /** Backwards-compatible 10-argument constructor. */
+    public HeroStatusDto(int soul, int maxSoul, int riftCharges, int riftMax, int lampRadius,
+                         int pickaxeCharges, int dashCooldown, int parryCooldown,
+                         String facing, List<EffectDto> effects) {
+        this(soul, maxSoul, riftCharges, riftMax, lampRadius, pickaxeCharges,
+             dashCooldown, parryCooldown, 0, "", facing, effects);
     }
 
     /**
@@ -49,6 +59,8 @@ public record HeroStatusDto(int soul, int maxSoul, int riftCharges, int riftMax,
             number(data.get("pickaxeCharges")),
             number(data.get("dashCooldown")),
             number(data.get("parryCooldown")),
+            data.containsKey("specialCooldown") ? number(data.get("specialCooldown")) : 0,
+            String.valueOf(data.getOrDefault("characterId", "")),
             String.valueOf(data.get("facing")),
             effects);
     }
@@ -61,7 +73,7 @@ public record HeroStatusDto(int soul, int maxSoul, int riftCharges, int riftMax,
      */
     public HeroStatusDto withSoul(int newSoul) {
         return new HeroStatusDto(newSoul, maxSoul, riftCharges, riftMax, lampRadius,
-            pickaxeCharges, dashCooldown, parryCooldown, facing, effects);
+            pickaxeCharges, dashCooldown, parryCooldown, specialCooldown, characterId, facing, effects);
     }
 
     /**
@@ -72,7 +84,7 @@ public record HeroStatusDto(int soul, int maxSoul, int riftCharges, int riftMax,
      */
     public HeroStatusDto withRiftCharges(int charges) {
         return new HeroStatusDto(soul, maxSoul, charges, riftMax, lampRadius,
-            pickaxeCharges, dashCooldown, parryCooldown, facing, effects);
+            pickaxeCharges, dashCooldown, parryCooldown, specialCooldown, characterId, facing, effects);
     }
 
     /**
@@ -83,7 +95,7 @@ public record HeroStatusDto(int soul, int maxSoul, int riftCharges, int riftMax,
      */
     public HeroStatusDto withPickaxeCharges(int charges) {
         return new HeroStatusDto(soul, maxSoul, riftCharges, riftMax, lampRadius,
-            charges, dashCooldown, parryCooldown, facing, effects);
+            charges, dashCooldown, parryCooldown, specialCooldown, characterId, facing, effects);
     }
 
     /**
@@ -94,7 +106,7 @@ public record HeroStatusDto(int soul, int maxSoul, int riftCharges, int riftMax,
      */
     public HeroStatusDto withEffects(List<EffectDto> newEffects) {
         return new HeroStatusDto(soul, maxSoul, riftCharges, riftMax, lampRadius,
-            pickaxeCharges, dashCooldown, parryCooldown, facing, newEffects);
+            pickaxeCharges, dashCooldown, parryCooldown, specialCooldown, characterId, facing, newEffects);
     }
 
     private static int number(Object value) {

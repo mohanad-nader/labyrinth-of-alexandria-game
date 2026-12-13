@@ -8,17 +8,16 @@ import com.alexu.cse223.labyrinth.domain.rules.DepthsConfig;
 import com.alexu.cse223.labyrinth.domain.rules.TurnContext;
 import java.util.Optional;
 
-/** Command PARRY: raise the lamp this turn; an enemy that reaches the hero is knocked back instead of hurting. */
+/** Command PARRY: raise the lamp this turn; an enemy that reaches the hero is stunned on the cell it came from and the hero turns to face it, instead of being hurt. */
 public final class ParryAction implements HeroAction {
     private final DepthsConfig cfg;
 
     /**
      * Creates a parry.
      *
-     * @param spec the player's request (its direction is ignored)
-     * @param cfg  balance numbers (cooldown)
+     * @param cfg balance numbers (cooldown)
      */
-    public ParryAction(ActionSpec spec, DepthsConfig cfg) {
+    public ParryAction(DepthsConfig cfg) {
         this.cfg = cfg;
     }
 

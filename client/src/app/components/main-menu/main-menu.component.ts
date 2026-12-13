@@ -1,10 +1,12 @@
 import { Component, ElementRef, HostListener, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, forkJoin } from 'rxjs';
 import { THEME_LABELS } from '../../data/theme-profile';
 import { CAMPAIGN_STAGES, getClearedStages, stageOf } from '../../data/campaign';
+import { SpriteService } from '../../services/sprite.service';
+import { CharacterManifest } from '../../models/character.model';
 import { Theme } from '../../models/enums';
 import { LevelSummary, MazeSummary } from '../../models/maze.model';
 import { CharacterService } from '../../services/character.service';
@@ -12,6 +14,7 @@ import { GameApiService } from '../../services/game-api.service';
 import { GameStateService } from '../../services/game-state.service';
 import { SoundService } from '../../services/sound.service';
 import { CharacterSelectComponent } from '../character-select/character-select.component';
+import { parseSeed } from '../../util/seed';
 
 /** The scene is authored on a 1672x941 canvas (the size of the background art). */
 const W = 1672;
@@ -50,12 +53,24 @@ export class MainMenuComponent implements OnInit, OnDestroy {
   selectedLevel = 'EASY';
   seedInput = '';
   depthsMode = true;                 // default on in the UI; sends ruleSet
-  loading = true;
+  apiDone = false;
+  assetsReady = false;
+  frameReady = false;
+  heroReady = false;
+  private heroToken = 0;
+  get loading(): boolean { return !this.apiDone || !this.assetsReady; }
   starting = false;
   errorMsg = '';
   clearedStages = getClearedStages();
 
-  heroSrc = FALLBACK_HERO;
+  /** 1 = title, 2 = explorer + hero, 3 = stage / difficulty / seed */
+  step: 1 | 2 | 3 = 1;
+  readonly credits = ['Mohanad Nader', 'Ziad Younis', 'Omar Khedr', 'Adham Hamada', 'Badr Ashraf'];
+  heroSrc = '';
+  heroName = '';
+  heroRole = '';
+  heroAbility = '';
+  heroTint = '';
   muted = false;
   popover: 'help' | 'info' | null = null;
   worldTransform = '';
@@ -67,6 +82,8 @@ export class MainMenuComponent implements OnInit, OnDestroy {
     private api: GameApiService,
     private gameStateService: GameStateService,
     private router: Router,
+    private route: ActivatedRoute,
+    private spriteSheets: SpriteService,
     private characters: CharacterService,
     private sound: SoundService,
     private host: ElementRef<HTMLElement>,
@@ -77,6 +94,9 @@ export class MainMenuComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    // the pause screen deep-links to hero select (?step=2) and stage select (?step=3)
+    const q = Number(this.route.snapshot.queryParamMap.get('step'));
+    if (q === 2 || q === 3) this.step = q;
     this.sub.add(this.characters.selected$.subscribe(id => void this.showHero(id)));
     forkJoin({ mazes: this.api.getMazes(), levels: this.api.getLevels() }).subscribe({
       next: ({ mazes, levels }) => {
@@ -88,13 +108,14 @@ export class MainMenuComponent implements OnInit, OnDestroy {
         if (nextOpen) this.selectedMazeId = nextOpen.id;
         else if (this.mazes.length > 0) this.selectedMazeId = this.mazes[0].id;
         if (levels.length > 0) this.selectedLevel = levels[0].id;
-        this.loading = false;
+        this.apiDone = true;
       },
       error: () => {
         this.errorMsg = 'Cannot reach the catacomb server on port 8080. Check that Spring Boot is running.';
-        this.loading = false;
+        this.apiDone = true;
       }
     });
+    void this.preloadArt();
   }
 
   ngOnDestroy(): void {
@@ -122,18 +143,74 @@ export class MainMenuComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Hero image, name, description and tint all change in ONE assignment, and only after the image has decoded. */
   private async showHero(id: string): Promise<void> {
+    const token = ++this.heroToken;
+    let src = FALLBACK_HERO, name = '', role = '', ability = '', tint = '';
     try {
-      const m = await this.characters.load(id);
-      const frames = this.characters.resolve(m, 'idle_down').frames;
-      this.heroSrc = frames[0] ?? FALLBACK_HERO;
-    } catch {
-      this.heroSrc = FALLBACK_HERO;
-    }
+      const m: CharacterManifest = await this.characters.load(id);
+      src = this.characters.resolve(m, 'idle_down').frames[0] ?? FALLBACK_HERO;
+      name = m.name; role = m.role ?? ''; ability = m.ability ?? ''; tint = m.tint ?? '';
+    } catch { /* fall back to the stock explorer */ }
+    await this.decode(src);
+    if (token !== this.heroToken) return;               // a newer pick won the race
+    this.heroSrc = src; this.heroName = name; this.heroRole = role; this.heroAbility = ability; this.heroTint = tint;
+    this.heroReady = true;
+  }
+
+  private decode(src: string): Promise<void> {
+    return new Promise(resolve => {
+      const img = new Image();
+      const done = () => resolve();
+      img.onload = done; img.onerror = done;
+      img.src = src;
+      if (img.decode) img.decode().then(done, done);
+      setTimeout(done, 4000);                           // never block the menu on a slow asset
+    });
+  }
+
+  /** Warm the cache while the player is still on the title page, so pages 2 and 3 appear complete instead of popping in. */
+  private async preloadArt(): Promise<void> {
+    const a = ASSETS;
+    const frame = [a + 'frames/ornate-empty-panel-frame.png'];
+    await Promise.all(frame.map(u => this.decode(u)));
+    this.frameReady = true;
+    const urls = [
+      a + 'props/winged-scarab-crest.png', a + 'controls/back-button-plate.png', a + 'controls/primary-descend-cta.png',
+      a + 'controls/story-replay-cta.png', a + 'controls/clapperboard.png', a + 'controls/toggle-pill.png', a + 'controls/dice-large.png', a + 'controls/dice-button.png',
+      a + 'props/ankh-emblem.png',
+      ...Object.values(STAGE_ART).map(f => a + 'stages/' + f),
+      ...Object.values(LEVEL_ART).map(f => a + 'difficulty/' + f)
+    ];
+    try {
+      const roster = await this.characters.roster();
+      for (const m of roster) {
+        urls.push(...this.characters.resolve(m, 'idle_down').frames.slice(0, 1));
+        urls.push(...this.characters.resolve(m, 'walk_down').frames);   // hover animation: no first-frame flicker
+      }
+    } catch { /* the roster component shows its own message */ }
+    await Promise.all(urls.map(u => this.decode(u)));
+    this.assetsReady = true;
+    void this.spriteSheets.load();          // game sprite sheets: warm now so the first game frame doesn't wait for them
+  }
+
+  get heroFilter(): string {
+    return (this.heroTint ? this.heroTint + ' ' : '') + 'drop-shadow(0 4px 6px rgba(0,0,0,.6))';
+  }
+
+  // ---- page flow ----
+
+  play(): void { this.step = 2; }
+  next(): void { this.step = 3; }
+  back(): void { this.step = this.step === 3 ? 2 : 1; }
+
+  /** Enter inside the form: advance on page 2, start on page 3. */
+  onSubmit(): void {
+    if (this.step === 2) this.next(); else if (this.step === 3) this.startGame();
   }
 
   heroFallback(): void {
-    if (this.heroSrc !== FALLBACK_HERO) this.heroSrc = FALLBACK_HERO;
+    if (this.heroSrc && this.heroSrc !== FALLBACK_HERO) this.heroSrc = FALLBACK_HERO;
   }
 
   // ---- utility icons ----
@@ -191,16 +268,22 @@ export class MainMenuComponent implements OnInit, OnDestroy {
 
   startGame(): void {
     if (!this.selectedMazeId || this.starting) return;
-    this.starting = true;
     this.errorMsg = '';
 
-    const parsedSeed = String(this.seedInput ?? '').trim() === '' ? undefined : Number(String(this.seedInput).trim());
+    const seed = parseSeed(this.seedInput);
+    if (seed.kind === 'invalid') {
+      this.errorMsg = 'The seed must be a whole number.';
+      return;
+    }
+
+    this.starting = true;
     this.gameStateService.startGame({
       playerName: this.playerName.trim() || 'Explorer',
       mazeId: this.selectedMazeId,
       level: this.selectedLevel,
-      seed: Number.isFinite(parsedSeed) ? parsedSeed : undefined,
-      ruleSet: this.depthsMode ? 'DEPTHS' : 'CLASSIC'
+      seed: seed.kind === 'seed' ? seed.value : undefined,
+      ruleSet: this.depthsMode ? 'DEPTHS' : 'CLASSIC',
+      characterId: this.characters.selected$.value
     }).subscribe({
       next: state => {
         this.starting = false;

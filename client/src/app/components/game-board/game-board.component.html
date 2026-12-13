@@ -8,28 +8,15 @@
 @if (state; as s) {
   <div class="board-layout" [ngClass]="'fx-' + (flashEffect$ | async)" [style.--accent]="profile.accent">
     <section class="maze-frame">
-      <div class="maze-header">
-        <div class="title-group">
-          <span class="stage-pill">{{ stageLabel(s.maze.id) }}</span>
-          <h2>{{ s.maze.name }}</h2>
-        </div>
-        <div class="goal-banner">
-          <span class="goal-dot"></span>
-          <strong>Goal:</strong> Follow the brass compass to the sunlit <b>EXIT</b>
-          @if (s.ruleSet === 'DEPTHS') {
-            <span class="sep">·</span> Bump blocked tile to face it, then <b>J</b> to clear rubble
-          }
-        </div>
-      </div>
-
-      <div class="viewport-frame" #frame [style.width.px]="camera.viewWidthPx * scale" [style.height.px]="camera.viewHeightPx * scale">
+      <div class="viewport-frame" #frame>
         <div class="stage" #stage
              [class.hitstop]="hitstop" [class.desat]="desat"
              [style.width.px]="camera.viewWidthPx" [style.height.px]="camera.viewHeightPx"
+             [style.left.px]="offsetX" [style.top.px]="offsetY"
              [style.transform]="'scale(' + scale + ')'">
 
           <div class="world" #world>
-            @for (t of tiles; track t.i) {
+            @for (t of visibleTiles; track t.i) {
               <div [class]="tileCls(t)" [style.left.px]="t.x * 64" [style.top.px]="t.y * 64"
                    [style.background-image]="t.bg" role="img" [attr.aria-label]="t.vis === 'hidden' ? 'Unexplored' : t.label"
                    [title]="t.vis === 'hidden' ? '' : (t.cell === 'RUBBLE' ? 'Rubble: face it & press J (Strike) to clear' : t.cell === 'CRACKED_WALL' ? 'Cracked wall: face it & press J with Pickaxe' : '')">
@@ -52,8 +39,16 @@
                 <app-enemy-sprite [staggered]="!!e.staggered" [adjacent]="!!e.adjacent" [faceLeft]="!!e.faceLeft" [posKey]="e.x + ',' + e.y"></app-enemy-sprite>
               </div>
             }
-            @for (e of echoes; track e.key) {
-              <div class="ent echo" [style]="entStyle(e)" [title]="e.title">••</div>
+
+            @for (o of obstacles; track o.key) {
+              <div class="ent" [style]="pos(o.x, o.y)" [title]="'Obstacle (' + o.turnsLeft + 't left)'">
+                <div class="obstacle-blue"><span>{{ o.turnsLeft }}t</span></div>
+              </div>
+            }
+            @if (decoy; as d) {
+              <div class="ent" [style]="pos(d.x, d.y)" [title]="'Decoy (' + d.turnsLeft + 't left)'">
+                <div class="decoy-marker"><span>DECOY {{ d.turnsLeft }}t</span></div>
+              </div>
             }
 
             @if (aimTile; as aim) {
@@ -62,37 +57,37 @@
               </div>
             }
 
-            <app-character-sprite [facing]="facing" [braced]="braced"></app-character-sprite>
+            <app-character-sprite [facing]="facing" [braced]="braced" [forceCharacterId]="s.maze.id === 'tutorial' ? 'smasher' : undefined"></app-character-sprite>
           </div>
 
           <app-lighting-layer [state]="s" [theme]="profile.id" [torches]="torches"
                               [width]="camera.viewWidthPx" [height]="camera.viewHeightPx"></app-lighting-layer>
 
-          <!-- cave-in warnings stay ABOVE the darkness: a warning is never a secret (fairness) -->
+          <!-- falling-rock shadows stay ABOVE the darkness: a warning is never a secret (fairness) -->
           <div class="world top" #worldTop>
-            @for (h of telegraphs; track h.key) {
-              <div class="ent" [style]="entStyle(h)" [title]="h.title"><div class="spr" [style]="h.style"></div></div>
+            @for (e of echoes; track e.key) {
+              <div class="ent echo" [style]="entStyle(e)" [title]="e.title">••</div>
+            }
+            @for (r of rockShadows; track r.key) {
+              <div class="ent" [style]="entStyle(r)" [title]="r.title">
+                <div class="rock-shadow" [style.--shadow-scale]="r.scale"></div>
+              </div>
+            }
+            @for (re of revealedEnemies; track re.key) {
+              <div class="ent" [style]="pos(re.x, re.y)" title="Revealed Sentinel">
+                <div class="revealed-enemy">!</div>
+              </div>
             }
           </div>
 
-          <div class="board-overlay-hud" aria-live="polite">
-            <div class="hp-pill">
-              <span class="hp-label">HP</span>
-              <span class="hp-hearts">
-                @for (full of lifeSlots(s); track $index) {
-                  <svg class="hp-heart" [class.empty]="!full" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M12 21s-7-4.5-9.5-9C.5 8 2.5 4 6.5 4c2.2 0 4 1.2 5.5 3 1.5-1.8 3.3-3 5.5-3 4 0 6 4 4 8-2.5 4.5-9.5 9-9.5 9z"/>
-                  </svg>
-                }
-              </span>
-              <span class="hp-num mono">{{ s.hero.lives }}/{{ s.hero.maxLives }}</span>
+          @for (a of enemyArrows; track a.key) {
+            <div class="enemy-arrow" [style.left.px]="a.x" [style.top.px]="a.y" title="Off-screen Sentinel">
+              <svg class="arrow-icon" [style.transform]="'rotate(' + a.deg + 'deg)'" width="36" height="36" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M4 12h12.2l-4.6-4.6L13 6l7 6-7 6-1.4-1.4 4.6-4.6H4z"/>
+              </svg>
+              <span class="arrow-dist mono">{{ a.dist }}</span>
             </div>
-            @if (braced) {
-              <div class="combat-pill braced">PARRY BRACED</div>
-            } @else if (parryWindow && s.ruleSet === 'DEPTHS') {
-              <div class="combat-pill parry-now">GUARDIAN ADJACENT — PARRY [K] OR STRIKE [J]</div>
-            }
-          </div>
+          }
 
           @if (titleVisible) {
             <div class="title-card" aria-live="polite">
@@ -103,6 +98,141 @@
         </div>
       </div>
 
+
+      <!-- ================= on-screen HUD (corners) ================= -->
+      <div class="hud-layer" [class.drawer-open]="drawerOpen" aria-live="polite">
+        <!-- top-left: health, rift gun + every status, gems -->
+        <div class="hud-tl">
+          <div class="hud-pill hp-pill">
+            <span class="hp-label">HP</span>
+            <span class="hp-hearts">
+              @for (full of lifeSlots(s); track $index) {
+                <svg class="hp-heart" [class.empty]="!full" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 21s-7-4.5-9.5-9C.5 8 2.5 4 6.5 4c2.2 0 4 1.2 5.5 3 1.5-1.8 3.3-3 5.5-3 4 0 6 4 4 8-2.5 4.5-9.5 9-9.5 9z"/>
+                </svg>
+              }
+            </span>
+            <span class="hp-num mono">{{ s.hero.lives }}/{{ s.hero.maxLives }}</span>
+          </div>
+
+          @if (s.hud.status; as st) {
+            <div class="hud-pill gun-pill" title="Rift Gun">
+              <span #gun class="gun" [class.pulse]="gunPulse" [class.charged]="st.riftCharges > 0" aria-hidden="true">
+                <span class="spr" [style]="gunStyle(st.riftCharges)"></span>
+              </span>
+              <span class="pips" role="img" [attr.aria-label]="st.riftCharges + ' of ' + st.riftMax + ' rift charges'">
+                @for (on of pips(st.riftCharges, st.riftMax); track $index) { <i class="pip lapis" [class.on]="on"></i> }
+              </span>
+            </div>
+
+          }
+
+        </div>
+
+        <!-- top-right: compass + controls button -->
+        <div class="hud-tr">
+          <div class="compass-ring" [class.tutorial-highlight]="s.tutorialStep === 1">
+            @if (s.tutorialStep === 1 && !tutCompassIntroDone) {
+              <div class="compass-pointer" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M4 12h12.2l-4.6-4.6L13 6l7 6-7 6-1.4-1.4 4.6-4.6H4z"/></svg>
+              </div>
+            }
+            <app-compass [compact]="true" [bearing]="s.hud.compassBearing" [directionLabel]="s.hud.compassDirection"></app-compass>
+          </div>
+          <div class="tr-btns">
+            <button type="button" class="menu-btn" (click)="pause()" aria-label="Pause (Esc)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+              Pause
+            </button>
+            <button type="button" class="menu-btn" (click)="drawerOpen = !drawerOpen" [attr.aria-expanded]="drawerOpen" aria-label="Controls and chronicle">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+              Menu
+            </button>
+          </div>
+        </div>
+
+        <!-- top-centre: area title + combat prompts + warnings -->
+        <div class="hud-tc">
+          <div class="area-pill"><span class="stage-pill">{{ stageLabel(s.maze.id) }}</span><span class="area-name">{{ s.maze.name }}</span></div>
+          @if (braced) {
+            <div class="combat-pill braced">PARRY BRACED</div>
+          } @else if (s.tutorialStep === 3 && parryWindow) {
+            <div class="combat-pill parry-now">STRIKE [J] TO KNOCK BACK</div>
+          } @else if (s.tutorialStep === 4 && hasStunnedEnemy(s)) {
+            <div class="combat-pill braced">SENTINEL STUNNED — STRIKE [J] TO KILL</div>
+          } @else if (s.tutorialStep === 4 && parryWindow) {
+            <div class="combat-pill parry-now">GUARDIAN ADJACENT — PARRY [K]</div>
+          } @else if (parryWindow && s.ruleSet === 'DEPTHS') {
+            <div class="combat-pill parry-now">GUARDIAN ADJACENT — PARRY [K] OR STRIKE [J]</div>
+          }
+          @if (statusBanner$ | async; as msg) {
+            <div class="warning-banner" role="status" aria-live="assertive">{{ msg }}</div>
+          }
+        </div>
+
+        <!-- bottom-left: parry, gems, pickaxe, effects -->
+        <div class="hud-bl">
+          @if (s.hud.status; as st) {
+            <div class="hud-pill stat-pill" title="Parry">
+              <span class="stat-k">Parry</span>
+              <span class="mono" [class.ready]="st.parryCooldown === 0">{{ st.parryCooldown === 0 ? 'ready' : 'in ' + st.parryCooldown }}</span>
+            </div>
+            <div class="hud-pill stat-pill" [title]="specialTitle(s)">
+              <span class="stat-k">Special [H]</span>
+              <span class="mono" [class.ready]="(st.specialCooldown ?? 0) === 0">{{ (st.specialCooldown ?? 0) === 0 ? 'ready' : 'in ' + st.specialCooldown }}</span>
+            </div>
+          }
+          <div class="hud-pill gem-pill" title="Gems collected">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L4 10l8 12 8-12-8-8z"/></svg>
+            <span class="mono">{{ s.hud.gemsCollected }}</span>
+          </div>
+          @if (s.hud.status; as st) {
+            <div class="hud-pill stat-pill" title="Pickaxe charges">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 4l6 6M4 20l10-10M12 2c3 0 7 2 10 5l-3 3c-2-2-4-3-7-3"/></svg>
+              <span class="mono">×{{ st.pickaxeCharges }}</span>
+            </div>
+            @for (e of st.effects; track e.id) {
+              <div class="hud-pill chip" [class.buff]="e.id === 'SUN_BLESSED'" [class.debuff]="e.id === 'LAMP_GUTTER'">
+                {{ effectLabel(e.id) }} <b class="mono">{{ e.turnsLeft }}</b>
+              </div>
+            }
+          }
+        </div>
+
+        <!-- bottom-right: turn counter + elapsed time -->
+        <div class="hud-br">
+          <div class="hud-pill stat-pill"><span class="stat-k">Turn</span><span class="mono">{{ s.hud.turnNumber }}</span></div>
+          <div class="hud-pill stat-pill"><span class="stat-k">Time</span><span class="mono">{{ elapsedLabel }}</span></div>
+        </div>
+
+        @if (tutorialGuide(s); as guide) {
+          <aside class="tutorial-dialogue" role="region" aria-label="Tutorial Guide">
+            <div class="tut-avatar-box">
+              <img class="tut-avatar" src="assets/game-menu/anubis/frames/idle_0.png" alt="Anubis" draggable="false" />
+            </div>
+            <div class="tut-body">
+              <div class="tut-head">
+                <span class="tut-speaker">Anubis · Guide</span>
+                <span class="tut-step mono">{{ s.tutorialStep }} / 9</span>
+              </div>
+              <p class="tut-speech">{{ guide.speech }}</p>
+              <div class="tut-task"><strong>Task:</strong> {{ guide.task }}</div>
+            </div>
+          </aside>
+        }
+      </div>
+    </section>
+
+
+    <!-- slide-out drawer: touch controls, utilities, chronicle, goal + legend -->
+    <aside class="drawer" [class.open]="drawerOpen" [attr.aria-hidden]="!drawerOpen">
+      <button type="button" class="drawer-close" (click)="drawerOpen = false" aria-label="Close panel">✕</button>
+      <div class="goal-banner">
+        <span class="goal-dot"></span>
+        <span><strong>Goal:</strong> Follow the brass compass to the sunlit <b>EXIT</b>
+        @if (s.ruleSet === 'DEPTHS') { <span class="sep">·</span> Bump blocked tile to face it, then <b>J</b> to clear rubble }</span>
+      </div>
+      <app-hud></app-hud>
       <div class="legend">
         <span class="leg-item"><svg class="l-exit" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21V4m0 0l12 4-12 4"/></svg> Exit (Goal)</span>
         <span class="leg-item"><svg class="l-enemy" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="10" r="6"/><path d="M9 16v3m6-3v3M9 10h.01M15 10h.01"/></svg> Sentinel</span>
@@ -112,9 +242,24 @@
         <span class="leg-item"><svg class="l-crack" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3l3 7-3 5 4 6"/></svg> Cracked (Pickaxe+J)</span>
         <span class="leg-item"><svg class="l-rubble" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 19l4-8 5 3 4-7 5 12H3z"/></svg> Rubble (J)</span>
       </div>
-    </section>
-
-    <app-hud></app-hud>
+    </aside>
+    @if (paused) {
+      <div class="pause-overlay" role="dialog" aria-modal="true" aria-label="Game paused">
+        <div class="pause-card">
+          <h2>Paused</h2>
+          <button type="button" class="p-btn primary" (click)="resume()">Resume <kbd>Esc</kbd></button>
+          <div class="p-row">
+            <button type="button" class="p-btn" (click)="toggleFog()">{{ mazeRender.flareMap ? 'Fog: Map Lit' : 'Fog: Active' }}</button>
+            <button type="button" class="p-btn" (click)="toggleSound()">{{ sound.muted ? 'Sound: Off' : 'Sound: On' }}</button>
+          </div>
+          <button type="button" class="p-btn" (click)="cycleQuality()" title="Lower quality = smoother on slow PCs. Auto lowers it by itself if the game drops below ~38 fps.">Quality: {{ quality.label }}</button>
+          <button type="button" class="p-btn" (click)="restartFromPause()">Restart</button>
+          <button type="button" class="p-btn" (click)="goToSetup(2)">Character Select</button>
+          <button type="button" class="p-btn" (click)="goToSetup(3)">Level Select</button>
+          <button type="button" class="p-btn" (click)="backToMenu()">Main Menu</button>
+        </div>
+      </div>
+    }
     @if (s.status !== 'IN_PROGRESS') { <app-game-over [state]="s"></app-game-over> }
   </div>
 }

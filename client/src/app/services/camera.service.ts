@@ -64,6 +64,12 @@ export class CameraService {
     this.viewRows = Math.min(VIEW_ROWS, mazeRows);
   }
 
+  /** Widen/heighten the view to fill a bigger screen (never beyond the maze). Called by the board when the window changes. */
+  setView(cols: number, rows: number): void {
+    this.viewCols = Math.max(1, Math.min(cols, this.mazeCols));
+    this.viewRows = Math.max(1, Math.min(rows, this.mazeRows));
+  }
+
   get bounds(): CameraBounds {
     return {
       viewCols: this.viewCols, viewRows: this.viewRows,

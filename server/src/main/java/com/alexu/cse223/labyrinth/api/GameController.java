@@ -52,7 +52,7 @@ public class GameController {
             throw new IllegalArgumentException("mazeId and level are required");
         }
         GameState state = facade.startGame(request.getPlayerName(), request.getMazeId(),
-            request.getLevel(), request.getSeed(), request.getRuleSet());
+            request.getLevel(), request.getSeed(), request.getRuleSet(), request.getCharacterId());
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(state));
     }
 

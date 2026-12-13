@@ -22,6 +22,9 @@ public class GameStateDto {
     private final String ruleSet;
     private final List<PickupDto> pickups;
     private final List<HazardDto> hazards;
+    private final List<ObstacleDto> obstacles;
+    private final DecoyDto decoy;
+    private final int tutorialStep;
 
     private GameStateDto(GameState state, HudDto hud, String theme) {
         this.gameId = state.getGameId();
@@ -43,6 +46,9 @@ public class GameStateDto {
         this.ruleSet = state.getRules().id();
         this.pickups = state.getPickups().stream().map(PickupDto::fromDomain).toList();
         this.hazards = state.getHazards().stream().map(HazardDto::fromDomain).toList();
+        this.obstacles = state.getObstacles().stream().map(ObstacleDto::fromDomain).toList();
+        this.decoy = state.getDecoy() != null ? DecoyDto.fromDomain(state.getDecoy()) : null;
+        this.tutorialStep = state.getTutorialStep();
     }
 
     /**
@@ -104,4 +110,13 @@ public class GameStateDto {
 
     /** @return pending cave-ins */
     public List<HazardDto> getHazards() { return hazards; }
+
+    /** @return temporary obstacles on the board */
+    public List<ObstacleDto> getObstacles() { return obstacles; }
+
+    /** @return active decoy on the board, or {@code null} */
+    public DecoyDto getDecoy() { return decoy; }
+
+    /** @return current tutorial wave (1..6), or 0 for normal levels */
+    public int getTutorialStep() { return tutorialStep; }
 }

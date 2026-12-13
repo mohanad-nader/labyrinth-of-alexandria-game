@@ -61,7 +61,7 @@ walkthrough against the mock server (menu, first-run cutscene, skip sets the fla
 Lamp Gutter) renders correctly and logs no app errors (screenshots in `docs/screenshots/`); the atlas regenerates byte-identically.
 
 **Not verified: integration with the real Spring server (WP-3).** I had no server. The mock mirrors the C0 shapes as I read
-them in the blueprint; if a payload key differs (for example `HeroMoved.direction`, `Struck.target`, `RiftFired.path/impact/dest`,
+them in the blueprint; if a payload key differs (for example `HeroMoved.direction`, `Struck.target`, `RiftFired.bolts[].path/impact/dest`,
 `ArtifactCharged.gemPos`, `CaveInStruck`), fix the handler or the server once the golden trace shows the real keys.
 
 ## Caveats you should know about

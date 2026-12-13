@@ -26,6 +26,21 @@ describe('HudService', () => {
     expect(sound.playRumble).toHaveBeenCalled();
   });
 
+  it('RiftFired logs one line and plays the rift sound once, however many bolts were fired', () => {
+    const fizzle = (direction: string) => ({ direction, path: [], impact: { x: 1, y: 1 }, result: 'FIZZLE' });
+    hud.processTurnEvents([ev('RiftFired', { from: { x: 1, y: 1 }, bolts: ['UP', 'DOWN', 'LEFT', 'RIGHT'].map(fizzle) })], 4);
+    expect(log.filter(l => /rift/i.test(l.text)).length).toBe(1);
+    expect(log[0].text).toBe('The rift bolts fizzled.');
+    expect(sound.playRift).toHaveBeenCalledTimes(1);
+  });
+
+  it('RiftFired names every banished enemy in a single line', () => {
+    const hit = (direction: string, enemyId: string) => ({ direction, path: [{ x: 2, y: 1 }], impact: { x: 2, y: 1 }, result: 'BANISHED', enemyId, dest: { x: 9, y: 9 } });
+    const miss = { direction: 'UP', path: [], impact: { x: 1, y: 1 }, result: 'FIZZLE' };
+    hud.processTurnEvents([ev('RiftFired', { from: { x: 1, y: 1 }, bolts: [miss, hit('DOWN', 'enemy-1'), hit('RIGHT', 'enemy-2')] })], 5);
+    expect(log[0].text).toBe('Rift bolts banished enemy-1, enemy-2!');
+  });
+
   it('a plain step plays the footstep only when nothing more specific played', () => {
     hud.processTurnEvents([ev('HeroMoved', {})], 1);
     expect(sound.playStep).toHaveBeenCalled();

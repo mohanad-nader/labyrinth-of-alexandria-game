@@ -27,6 +27,7 @@ import com.alexu.cse223.labyrinth.domain.events.GameEventPublisher;
 import com.alexu.cse223.labyrinth.domain.events.HeroStatusEvent;
 import com.alexu.cse223.labyrinth.domain.events.ParriedEvent;
 import com.alexu.cse223.labyrinth.domain.events.RiftFiredEvent;
+import com.alexu.cse223.labyrinth.domain.events.RiftFiredEvent.Bolt;
 import com.alexu.cse223.labyrinth.domain.events.RubbleClearedEvent;
 import com.alexu.cse223.labyrinth.domain.events.StruckEvent;
 import com.alexu.cse223.labyrinth.domain.events.WallBrokenEvent;
@@ -39,11 +40,17 @@ import com.alexu.cse223.labyrinth.domain.model.GameStatus;
 import com.alexu.cse223.labyrinth.domain.model.Gem;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
+import com.alexu.cse223.labyrinth.domain.model.Shove;
 import com.alexu.cse223.labyrinth.domain.rules.DepthsConfig;
 import com.alexu.cse223.labyrinth.domain.rules.Effects;
+import com.alexu.cse223.labyrinth.domain.strategy.EnemyMovementStrategy;
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -146,7 +153,7 @@ class DepthsActionsTest {
         @DisplayName("register chains, adds new types and replaces an existing one")
         void registerBehaviour() {
             ActionRegistry r = new ActionRegistry();
-            assertSame(r, r.register("a", s -> new ParryAction(s, CFG)));
+            assertSame(r, r.register("a", s -> new ParryAction(CFG)));
             assertEquals("PARRY", r.create(new ActionSpec("A", null)).type());
             r.register("A", s -> new FocusAction(s, CFG));
             assertEquals("FOCUS", r.create(new ActionSpec("a", null)).type());
@@ -356,29 +363,53 @@ class DepthsActionsTest {
         }
 
         @Test
-        @DisplayName("the knockback is skipped when the cell behind the enemy is a wall, another enemy, a well or off the grid")
-        void knockbackBlocked() {
-            Enemy wall = enemy("w", 8, 4);
-            GameState a = at(TestMazes.arena(), 7, 4, wall);
-            make("STRIKE", null).execute(a, ctx);
-            assertEquals(p(8, 4), wall.getPosition(), "wall behind (9,4)");
-            assertEquals(1, wall.getStaggered());
+        @DisplayName("knockback goes straight away from the hero, and Struck lists the enemy that moved")
+        void knockbackReported() {
+            Enemy e = enemy("e1", 5, 4);
+            GameState s = at(TestMazes.arena(), 4, 4, e);
+            make("STRIKE", null).execute(s, ctx);
+            assertEquals(List.of(new Shove("e1", p(5, 4), p(6, 4))), ctx.first(StruckEvent.class).getPushed());
+        }
 
+        @Test
+        @DisplayName("every enemy in the line behind the target is shoved one cell too")
+        void knockbackShovesTheLine() {
             Enemy front = enemy("f", 5, 4);
-            GameState b = at(TestMazes.arena(), 4, 4, front, enemy("back", 6, 4));
-            make("STRIKE", null).execute(b, ctx);
-            assertEquals(p(5, 4), front.getPosition(), "another enemy behind");
+            Enemy mid = enemy("m", 6, 4);
+            Enemy back = enemy("b", 7, 4);
+            GameState s = at(TestMazes.arena(), 4, 4, front, mid, back);
+            make("STRIKE", null).execute(s, ctx);
+            assertEquals(List.of(p(6, 4), p(7, 4), p(8, 4)), List.of(front.getPosition(), mid.getPosition(), back.getPosition()));
+            assertEquals(1, front.getStaggered(), "only the enemy that was hit is staggered");
+            assertEquals(0, mid.getStaggered());
+            assertEquals(0, back.getStaggered());
+        }
+
+        @Test
+        @DisplayName("with a wall straight behind, the enemy is knocked to the free cell beside it")
+        void knockbackBendsAroundAWall() {
+            Enemy atWall = enemy("w", 8, 4);
+            GameState a = at(TestMazes.arena(), 7, 4, atWall);
+            make("STRIKE", null).execute(a, ctx);
+            assertEquals(p(8, 3), atWall.getPosition(), "wall behind (9,4); UP is tried before DOWN");
+            assertEquals(1, atWall.getStaggered());
 
             Enemy atWell = enemy("x", 2, 2);
-            GameState c = at(TestMazes.arenaWithWell(), 2, 3, atWell);
-            c.getHero().setFacing(Direction.UP);
-            make("STRIKE", null).execute(c, ctx);
-            assertEquals(p(2, 2), atWell.getPosition(), "the well at (2,1) is not enemy-walkable");
+            GameState b = at(TestMazes.arenaWithWell(), 2, 3, atWell);
+            b.getHero().setFacing(Direction.UP);
+            make("STRIKE", null).execute(b, ctx);
+            assertEquals(p(1, 2), atWell.getPosition(), "the well at (2,1) is not enemy ground, so it slides LEFT");
+        }
 
+        @Test
+        @DisplayName("an enemy at a true dead end (edge of the map, walls on both sides) stays put but is still staggered")
+        void knockbackDeadEnd() {
             Enemy edge = enemy("edge", 9, 5);
-            GameState d = at(openEdge(), 8, 5, edge);
-            make("STRIKE", null).execute(d, ctx);
-            assertEquals(p(9, 5), edge.getPosition(), "off the grid behind");
+            GameState s = at(openEdge(), 8, 5, edge);
+            make("STRIKE", null).execute(s, ctx);
+            assertEquals(p(9, 5), edge.getPosition());
+            assertEquals(1, edge.getStaggered());
+            assertTrue(ctx.first(StruckEvent.class).getPushed().isEmpty());
         }
 
         @Test
@@ -494,7 +525,7 @@ class DepthsActionsTest {
         void customCooldown() {
             DepthsConfig custom = new DepthsConfig(6, 3, 3, 9, 3, 3, 3, 1, 6, 0.04, 6, 8, 6, 9, 14, 3, 2, 3, 8, 6);
             GameState s = at(TestMazes.arena(), 4, 4);
-            new ParryAction(new ActionSpec("PARRY", null), custom).execute(s, ctx);
+            new ParryAction(custom).execute(s, ctx);
             assertEquals(9, s.getHero().getParryCooldown());
         }
     }
@@ -606,6 +637,11 @@ class DepthsActionsTest {
             return out;
         }
 
+        /** The bolt the shot sent in one direction. */
+        private Bolt bolt(RiftFiredEvent e, Direction d) {
+            return e.getBolts().stream().filter(b -> b.direction() == d).findFirst().orElseThrow();
+        }
+
         @Test
         @DisplayName("an empty gun cannot fire")
         void emptyGun() {
@@ -616,91 +652,116 @@ class DepthsActionsTest {
         }
 
         @Test
-        @DisplayName("a miss is a FIZZLE: the bolt runs until the wall, the charge is still spent, no enemyId or dest")
-        void fizzle() {
-            GameState s = armed(TestMazes.arena(), 1, 1);
+        @DisplayName("one shot fires a bolt up, down, left and right, spends one charge and emits one RiftFired")
+        void firesInAllFourDirections() {
+            GameState s = armed(TestMazes.arena(), 4, 4);
             Optional<Position> result = make("FIRE", null).execute(s, ctx);
             assertTrue(result.isEmpty());
             RiftFiredEvent e = ctx.first(RiftFiredEvent.class);
-            assertEquals("FIZZLE", e.getResult());
-            assertEquals(p(1, 1), e.getFrom());
-            assertEquals(7, e.getPath().size(), "cells (2,1) to (8,1); (9,1) is wall");
-            assertEquals(p(8, 1), e.getImpact());
-            assertNull(e.getEnemyId());
-            assertNull(e.getDest());
+            assertEquals(p(4, 4), e.getFrom());
+            assertEquals(List.of(Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT),
+                         e.getBolts().stream().map(Bolt::direction).toList());
+            assertEquals(List.of(p(4, 3), p(4, 2), p(4, 1)), bolt(e, Direction.UP).path());
+            assertEquals(List.of(p(4, 5), p(4, 6), p(4, 7), p(4, 8)), bolt(e, Direction.DOWN).path());
+            assertEquals(List.of(p(3, 4), p(2, 4), p(1, 4)), bolt(e, Direction.LEFT).path());
+            assertEquals(List.of(p(5, 4), p(6, 4), p(7, 4), p(8, 4)), bolt(e, Direction.RIGHT).path());
             assertEquals(CFG.riftMax() - 1, s.getHero().getRiftCharges());
             assertEquals(List.of("RiftFired"), ctx.types());
-            assertEquals(p(1, 1), s.getHero().getPosition());
+            assertEquals(p(4, 4), s.getHero().getPosition());
         }
 
         @Test
-        @DisplayName("firing straight into a wall gives an empty path and the hero's own cell as impact")
-        void intoWall() {
+        @DisplayName("a miss is a FIZZLE: every bolt runs to the wall, the charge is still spent, no enemyId or dest")
+        void fizzle() {
             GameState s = armed(TestMazes.arena(), 1, 1);
-            s.getHero().setFacing(Direction.UP);
             make("FIRE", null).execute(s, ctx);
             RiftFiredEvent e = ctx.first(RiftFiredEvent.class);
-            assertTrue(e.getPath().isEmpty());
-            assertEquals(p(1, 1), e.getImpact());
-            assertEquals("FIZZLE", e.getResult());
+            for (Bolt b : e.getBolts()) {
+                assertEquals("FIZZLE", b.result());
+                assertNull(b.enemyId());
+                assertNull(b.dest());
+            }
+            assertEquals(7, bolt(e, Direction.RIGHT).path().size(), "cells (2,1) to (8,1); (9,1) is wall");
+            assertEquals(p(8, 1), bolt(e, Direction.RIGHT).impact());
+            assertEquals(7, bolt(e, Direction.DOWN).path().size(), "cells (1,2) to (1,8)");
+            assertEquals(p(1, 8), bolt(e, Direction.DOWN).impact());
+            assertEquals(CFG.riftMax() - 1, s.getHero().getRiftCharges());
         }
 
         @Test
-        @DisplayName("the bolt follows the hero's facing, whatever direction the request carries")
-        void usesFacing() {
-            GameState s = armed(TestMazes.arena(), 4, 4);
-            s.getHero().setFacing(Direction.UP);
-            make("FIRE", Direction.RIGHT).execute(s, ctx);
-            assertEquals(List.of(p(4, 3), p(4, 2), p(4, 1)), ctx.first(RiftFiredEvent.class).getPath());
+        @DisplayName("a bolt fired straight into a wall has an empty path and the hero's own cell as impact")
+        void intoWall() {
+            GameState s = armed(TestMazes.arena(), 1, 1);
+            make("FIRE", null).execute(s, ctx);
+            RiftFiredEvent e = ctx.first(RiftFiredEvent.class);
+            for (Direction wall : List.of(Direction.UP, Direction.LEFT)) {
+                assertTrue(bolt(e, wall).path().isEmpty());
+                assertEquals(p(1, 1), bolt(e, wall).impact());
+                assertEquals("FIZZLE", bolt(e, wall).result());
+            }
         }
 
         @Test
-        @DisplayName("the bolt stops after riftRange cells")
+        @DisplayName("the hero's facing and the request's direction make no difference to the shot")
+        void facingDoesNotMatter() {
+            GameState right = armed(TestMazes.arena(), 4, 4);
+            right.getHero().setFacing(Direction.RIGHT);
+            make("FIRE", Direction.DOWN).execute(right, ctx);
+
+            CapturingContext other = new CapturingContext(new SeededRandomSource(1L));
+            GameState up = armed(TestMazes.arena(), 4, 4);
+            up.getHero().setFacing(Direction.UP);
+            make("FIRE", Direction.LEFT).execute(up, other);
+
+            assertEquals(ctx.first(RiftFiredEvent.class).getBolts(), other.first(RiftFiredEvent.class).getBolts());
+        }
+
+        @Test
+        @DisplayName("every bolt stops after riftRange cells")
         void range() {
             DepthsConfig shortRange = new DepthsConfig(6, 3, 3, 2, 3, 3, 3, 1, 6, 0.04, 6, 8, 6, 9, 14, 3, 2, 3, 3, 6);
             Enemy far = enemy("far", 6, 1);
             GameState s = armed(TestMazes.arena(), 1, 1, far);
-            new FireAction(new ActionSpec("FIRE", null), shortRange).execute(s, ctx);
+            new FireAction(shortRange).execute(s, ctx);
             RiftFiredEvent e = ctx.first(RiftFiredEvent.class);
-            assertEquals("FIZZLE", e.getResult());
-            assertEquals(List.of(p(2, 1), p(3, 1), p(4, 1)), e.getPath());
+            assertEquals("FIZZLE", bolt(e, Direction.RIGHT).result());
+            assertEquals(List.of(p(2, 1), p(3, 1), p(4, 1)), bolt(e, Direction.RIGHT).path());
+            assertEquals(List.of(p(1, 2), p(1, 3), p(1, 4)), bolt(e, Direction.DOWN).path());
             assertEquals(p(6, 1), far.getPosition());
         }
 
         @Test
-        @DisplayName("the bolt stops at a cracked wall or at rubble")
+        @DisplayName("a bolt stops at a cracked wall or at rubble")
         void stopsAtSolidTerrain() {
             GameState cracked = armed(TestMazes.arenaWithCrackedWall(), 2, 6);
-            cracked.getHero().setFacing(Direction.UP);
             make("FIRE", null).execute(cracked, ctx);
-            assertEquals(List.of(p(2, 5), p(2, 4), p(2, 3)), ctx.first(RiftFiredEvent.class).getPath());
+            assertEquals(List.of(p(2, 5), p(2, 4), p(2, 3)), bolt(ctx.first(RiftFiredEvent.class), Direction.UP).path());
 
             CapturingContext other = new CapturingContext(new SeededRandomSource(1L));
             GameState rubble = armed(TestMazes.arenaWithRubble(), 4, 6);
-            rubble.getHero().setFacing(Direction.UP);
             make("FIRE", null).execute(rubble, other);
-            assertEquals(List.of(p(4, 5), p(4, 4)), other.first(RiftFiredEvent.class).getPath());
+            assertEquals(List.of(p(4, 5), p(4, 4)), bolt(other.first(RiftFiredEvent.class), Direction.UP).path());
         }
 
         @Test
-        @DisplayName("the bolt flies over wells and loopholes and still hits the enemy behind them")
+        @DisplayName("a bolt flies over wells and loopholes and still hits the enemy behind them")
         void flyesOverHazards() {
             GameState well = armed(TestMazes.arenaWithWell(), 1, 1, enemy("e", 4, 1));
             make("FIRE", null).execute(well, ctx);
-            RiftFiredEvent e = ctx.first(RiftFiredEvent.class);
-            assertEquals("BANISHED", e.getResult());
-            assertEquals(List.of(p(2, 1), p(3, 1), p(4, 1)), e.getPath());
+            Bolt right = bolt(ctx.first(RiftFiredEvent.class), Direction.RIGHT);
+            assertEquals("BANISHED", right.result());
+            assertEquals(List.of(p(2, 1), p(3, 1), p(4, 1)), right.path());
 
             CapturingContext other = new CapturingContext(new SeededRandomSource(1L));
             GameState hole = armed(TestMazes.arenaWithLoopholes(), 3, 1, enemy("e", 3, 5));
-            hole.getHero().setFacing(Direction.DOWN);
             make("FIRE", null).execute(hole, other);
-            assertEquals("BANISHED", other.first(RiftFiredEvent.class).getResult());
-            assertTrue(other.first(RiftFiredEvent.class).getPath().contains(p(3, 3)));
+            Bolt down = bolt(other.first(RiftFiredEvent.class), Direction.DOWN);
+            assertEquals("BANISHED", down.result());
+            assertTrue(down.path().contains(p(3, 3)));
         }
 
         @Test
-        @DisplayName("a hit banishes the first enemy: impact on it, enemyId and dest set, 2 turns of stagger, charge spent")
+        @DisplayName("a hit banishes the first enemy: impact on it, 2 turns of stagger, charge spent, the other bolts fizzle")
         void banish() {
             Enemy target = enemy("t", 4, 1);
             ScriptedRandom rng = new ScriptedRandom(new double[0], new int[] {0});
@@ -722,13 +783,15 @@ class DepthsActionsTest {
             GameState s = armed(TestMazes.arena(), 1, 1, target);
             make("FIRE", null).execute(s, ctx);
             RiftFiredEvent e = ctx.first(RiftFiredEvent.class);
-            assertEquals("BANISHED", e.getResult());
-            assertEquals(List.of(p(2, 1), p(3, 1), p(4, 1)), e.getPath());
-            assertEquals(p(4, 1), e.getImpact());
-            assertEquals("t", e.getEnemyId());
-            assertEquals(target.getPosition(), e.getDest());
-            assertTrue(p(1, 1).manhattanDistance(e.getDest()) >= CFG.riftBanishMin());
-            assertEquals(CellType.FLOOR, s.getMaze().getCell(e.getDest()).getType());
+            Bolt hit = bolt(e, Direction.RIGHT);
+            assertEquals("BANISHED", hit.result());
+            assertEquals(List.of(p(2, 1), p(3, 1), p(4, 1)), hit.path());
+            assertEquals(p(4, 1), hit.impact());
+            assertEquals("t", hit.enemyId());
+            assertEquals(target.getPosition(), hit.dest());
+            assertTrue(p(1, 1).manhattanDistance(hit.dest()) >= CFG.riftBanishMin());
+            assertEquals(CellType.FLOOR, s.getMaze().getCell(hit.dest()).getType());
+            assertEquals(3, e.getBolts().stream().filter(b -> b.result().equals("FIZZLE")).count());
         }
 
         @Test
@@ -755,7 +818,7 @@ class DepthsActionsTest {
         }
 
         @Test
-        @DisplayName("only the first enemy on the line is hit")
+        @DisplayName("only the first enemy on a line is hit")
         void firstEnemyOnly() {
             Enemy first = enemy("first", 3, 1);
             Enemy second = enemy("second", 5, 1);
@@ -764,7 +827,48 @@ class DepthsActionsTest {
             assertNotSame(p(3, 1), first.getPosition());
             assertEquals(p(5, 1), second.getPosition());
             assertEquals(0, second.getStaggered());
-            assertEquals("first", ctx.first(RiftFiredEvent.class).getEnemyId());
+            assertEquals("first", bolt(ctx.first(RiftFiredEvent.class), Direction.RIGHT).enemyId());
+        }
+
+        @Test
+        @DisplayName("an enemy on each of the four lines is banished by its own bolt, to four different cells")
+        void eachBoltBanishesItsOwnEnemy() {
+            Map<Direction, Enemy> byLine = new EnumMap<>(Direction.class);
+            byLine.put(Direction.UP, enemy("n", 4, 2));
+            byLine.put(Direction.DOWN, enemy("s", 4, 6));
+            byLine.put(Direction.LEFT, enemy("w", 2, 4));
+            byLine.put(Direction.RIGHT, enemy("e", 6, 4));
+            GameState s = armed(TestMazes.arena(), 4, 4, byLine.values().toArray(new Enemy[0]));
+            make("FIRE", null).execute(s, ctx);
+            RiftFiredEvent e = ctx.first(RiftFiredEvent.class);
+            Set<Position> landings = new HashSet<>();
+            byLine.forEach((dir, enemy) -> {
+                assertEquals("BANISHED", bolt(e, dir).result());
+                assertEquals(enemy.getId(), bolt(e, dir).enemyId());
+                assertEquals(2, enemy.getStaggered());
+                assertTrue(p(4, 4).manhattanDistance(enemy.getPosition()) >= CFG.riftBanishMin());
+                landings.add(enemy.getPosition());
+            });
+            assertEquals(4, landings.size(), "no two banished enemies share a cell");
+            assertEquals(CFG.riftMax() - 1, s.getHero().getRiftCharges(), "four hits still cost one charge");
+        }
+
+        @Test
+        @DisplayName("bolts are traced before anyone is banished: an enemy sent onto another bolt's line is not hit again")
+        void banishedEnemyIsNotHitTwice() {
+            Enemy south = enemy("south", 1, 3);
+            Enemy east = enemy("east", 8, 1);
+            GameState s = armed(TestMazes.arena(), 1, 1, south, east);
+            Position landing = pool(s, CFG.riftBanishMin()).get(0);
+            assertEquals(p(7, 1), landing, "precondition: the DOWN bolt's enemy lands on the RIGHT bolt's line");
+            ScriptedRandom rng = new ScriptedRandom(new double[0], new int[] {0, 0});
+            CapturingContext scripted = new CapturingContext(rng);
+            make("FIRE", null).execute(s, scripted);
+            assertEquals(landing, south.getPosition(), "banished once, not picked up by the RIGHT bolt");
+            assertEquals(2, rng.intCalls, "exactly one banish per enemy");
+            Bolt right = bolt(scripted.first(RiftFiredEvent.class), Direction.RIGHT);
+            assertEquals(List.of(p(2, 1), p(3, 1), p(4, 1), p(5, 1), p(6, 1), p(7, 1), p(8, 1)), right.path());
+            assertEquals("east", right.enemyId());
         }
 
         @Test
@@ -775,7 +879,7 @@ class DepthsActionsTest {
             GameState s = armed(TestMazes.arena(), 1, 1, target);
             List<Position> anyFree = pool(s, 0);
             ScriptedRandom rng = new ScriptedRandom(new double[0], new int[] {0});
-            new FireAction(new ActionSpec("FIRE", null), farAway).execute(s, new CapturingContext(rng));
+            new FireAction(farAway).execute(s, new CapturingContext(rng));
             assertEquals(List.of(anyFree.size()), rng.bounds);
             assertEquals(anyFree.get(0), target.getPosition());
         }
@@ -794,11 +898,11 @@ class DepthsActionsTest {
         }
 
         @Test
-        @DisplayName("an enemy on the hero's own cell is not on the line of fire")
+        @DisplayName("an enemy on the hero's own cell is not on any line of fire")
         void enemyOnHeroCellIgnored() {
             GameState s = armed(TestMazes.arena(), 4, 4, enemy("under", 4, 4));
             make("FIRE", null).execute(s, ctx);
-            assertEquals("FIZZLE", ctx.first(RiftFiredEvent.class).getResult());
+            assertTrue(ctx.first(RiftFiredEvent.class).getBolts().stream().allMatch(b -> b.result().equals("FIZZLE")));
         }
 
         @Test
@@ -904,17 +1008,69 @@ class DepthsActionsTest {
         }
 
         @Test
-        @DisplayName("parry then an enemy walking into the hero: Parried, no life lost")
+        @DisplayName("parry then an enemy walking into the hero: it is stunned on its own tile, the hero turns to it, no life lost")
         void parryThenContact() {
-            GameState s = at(TestMazes.arena(), 4, 4, enemy("e", 4, 6, chase()));
+            Enemy e = enemy("e", 4, 5, chase());
+            GameState s = at(TestMazes.arena(), 4, 4, e);
             s.setRules(TestDoubles.depthsRules());
+            s.getHero().setFacing(Direction.UP);
             act(s, "PARRY", null);
             assertEquals(3, s.getHero().getLives());
             assertTrue(log.types().contains("Parried"));
             ParriedEvent pe = log.first(ParriedEvent.class);
             assertEquals("e", pe.getEnemyId());
-            assertEquals(p(4, 4), pe.getFrom());
+            assertEquals(p(4, 4), pe.getPos());
+            assertEquals(Direction.DOWN, pe.getFacing());
+            assertEquals(Direction.DOWN, s.getHero().getFacing(), "the enemy came from below");
+            assertEquals(p(4, 5), e.getPosition(), "stunned back on the tile it came from, not on the hero's");
+            assertEquals(p(4, 4), s.getHero().getPosition(), "the hero did not move");
+            assertEquals(2, e.getStaggered());
             assertEquals(2, s.getHero().getSoul());
+        }
+
+        /** One step straight toward the hero along the column, and no step into a cell another enemy holds. */
+        private EnemyMovementStrategy stepDown() {
+            return (cur, maze, hero, others, rng) -> {
+                Position next = p(cur.getX(), cur.getY() + Integer.signum(hero.getY() - cur.getY()));
+                return others.contains(next) ? cur : next;
+            };
+        }
+
+        @Test
+        @DisplayName("two enemies in a line: the parried one stays on its tile and the one behind cannot take it")
+        void parryWithAnEnemyBehind() {
+            for (boolean frontFirst : List.of(true, false)) {
+                Enemy front = enemy("front", 4, 5, stepDown());
+                Enemy back = enemy("back", 4, 6, stepDown());
+                GameState s = frontFirst ? at(TestMazes.arena(), 4, 4, front, back)
+                                         : at(TestMazes.arena(), 4, 4, back, front);
+                s.setRules(TestDoubles.depthsRules());
+                s.getHero().setFacing(Direction.UP);
+
+                act(s, "PARRY", null);
+
+                String order = frontFirst ? "front moves first" : "back moves first";
+                assertEquals(p(4, 5), front.getPosition(), "the parried enemy stays on its tile, " + order);
+                assertEquals(p(4, 6), back.getPosition(), "the enemy behind did not take its tile, " + order);
+                assertEquals(2, front.getStaggered(), order);
+                assertEquals(3, s.getHero().getLives(), order);
+                assertEquals(Direction.DOWN, s.getHero().getFacing(), order);
+                assertEquals(1, s.getEnemies().stream()
+                    .filter(e -> s.getHero().getPosition().manhattanDistance(e.getPosition()) == 1).count(),
+                    "the hero is not surrounded, " + order);
+            }
+        }
+
+        @Test
+        @DisplayName("a parried step is not reported as an enemy move")
+        void parriedStepEmitsNoEnemyMoved() {
+            GameState s = at(TestMazes.arena(), 4, 4, enemy("e", 4, 5, stepDown()));
+            s.setRules(TestDoubles.depthsRules());
+
+            act(s, "PARRY", null);
+
+            assertFalse(log.types().contains("EnemyMoved"));
+            assertTrue(log.types().contains("Parried"));
         }
 
         @Test

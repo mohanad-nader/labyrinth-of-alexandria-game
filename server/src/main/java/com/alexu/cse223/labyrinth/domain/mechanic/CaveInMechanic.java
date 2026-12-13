@@ -67,7 +67,7 @@ public class CaveInMechanic implements TurnMechanic {
             return;
         }
 
-        if (!s.isFinished() && s.getTurnNumber() >= s.getNextCaveInTurn() && s.getHazards().isEmpty()) {
+        if (!s.isTutorial() && !s.isFinished() && s.getTurnNumber() >= s.getNextCaveInTurn() && s.getHazards().isEmpty()) {
             warnNewCaveIn(s, c);
         }
     }

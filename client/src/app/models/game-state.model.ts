@@ -18,6 +18,8 @@ export interface HeroDto {
   pickaxeCharges?: number;
   dashCooldown?: number;
   parryCooldown?: number;
+  specialCooldown?: number;
+  characterId?: string;
   effects?: EffectDto[];
 }
 
@@ -40,12 +42,34 @@ export interface HazardDto {
   kind: 'CAVE_IN';
   position: Position;
   turnsLeft: number;
+  /** Full warning length, used to size the falling-rock shadow. */
+  warningTurns: number;
+}
+
+export interface ObstacleDto {
+  position: Position;
+  turnsLeft: number;
+}
+
+export interface DecoyDto {
+  position: Position;
+  turnsLeft: number;
 }
 
 export interface GameEventDto {
   type: string;
   timestamp: number;
   data: Record<string, any>;
+}
+
+/** One bolt of a RiftFired shot. A shot sends four, one per direction (server: RiftFiredEvent.Bolt). */
+export interface RiftBoltDto {
+  direction: 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';
+  path: { x: number; y: number }[];        // empty when a wall is adjacent
+  impact: { x: number; y: number };        // the hero's own cell when the path is empty
+  result: 'FIZZLE' | 'BANISHED';
+  enemyId?: string;
+  dest?: { x: number; y: number };
 }
 
 export interface ScoreDto {
@@ -73,6 +97,9 @@ export interface GameState {
   ruleSet?: RuleSetId;
   pickups?: PickupDto[];
   hazards?: HazardDto[];
+  obstacles?: ObstacleDto[];
+  decoy?: DecoyDto | null;
+  tutorialStep?: number;
 }
 
 export interface CreateGameRequest {
@@ -81,6 +108,7 @@ export interface CreateGameRequest {
   level: string;
   seed?: number;
   ruleSet?: RuleSetId;
+  characterId?: string;
 }
 
 export interface MoveRequest {

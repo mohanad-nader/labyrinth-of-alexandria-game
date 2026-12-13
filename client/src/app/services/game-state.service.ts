@@ -8,6 +8,7 @@ import { FxTimelineService } from './fx-timeline.service';
 import { GameApiService } from './game-api.service';
 import { HudService } from './hud.service';
 import { MazeRenderService } from './maze-render.service';
+import { CharacterService } from './character.service';
 
 @Injectable({ providedIn: 'root' })
 export class GameStateService {
@@ -30,7 +31,8 @@ export class GameStateService {
     private hudService: HudService,
     private mazeRender: MazeRenderService,
     private fx: FxTimelineService,
-    private router: Router
+    private router: Router,
+    private characters: CharacterService
   ) {}
 
   get currentGameId(): string | null {
@@ -44,7 +46,11 @@ export class GameStateService {
   startGame(request: CreateGameRequest): Observable<GameState> {
     this.loadError$.next(null);
     this.resetInput();
-    return this.api.createGame(request).pipe(
+    const payload: CreateGameRequest = {
+      ...request,
+      characterId: request.characterId || this.characters.selected$.value
+    };
+    return this.api.createGame(payload).pipe(
       tap(state => {
         this.hudService.reset();
         this.applyState(state);

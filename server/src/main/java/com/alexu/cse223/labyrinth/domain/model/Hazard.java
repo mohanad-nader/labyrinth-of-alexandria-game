@@ -1,19 +1,21 @@
 package com.alexu.cse223.labyrinth.domain.model;
 
-/** v2: a marked cell that collapses when its countdown reaches zero. */
+/** A marked cell where a rock will fall when its countdown reaches zero. */
 public class Hazard {
     private final Position position;
+    private final int warningTurns;
     private int turnsLeft;
 
     /**
-     * Creates a hazard.
+     * Creates a hazard whose countdown starts at its full warning length.
      *
      * @param position cell that will collapse
-     * @param turnsLeft turns until it collapses
+     * @param warningTurns turns of warning before it collapses, at least 1
      */
-    public Hazard(Position position, int turnsLeft) {
+    public Hazard(Position position, int warningTurns) {
         this.position = position;
-        this.turnsLeft = turnsLeft;
+        this.warningTurns = warningTurns;
+        this.turnsLeft = warningTurns;
     }
 
     /** Counts down one turn; never goes below zero. */
@@ -25,6 +27,9 @@ public class Hazard {
 
     /** @return the marked cell */
     public Position getPosition() { return position; }
+
+    /** @return the full warning length this hazard started with */
+    public int getWarningTurns() { return warningTurns; }
 
     /** @return turns until the collapse */
     public int getTurnsLeft() { return turnsLeft; }

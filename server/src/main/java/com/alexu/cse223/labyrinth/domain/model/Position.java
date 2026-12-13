@@ -1,8 +1,10 @@
 package com.alexu.cse223.labyrinth.domain.model;
 
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Immutable 2D grid coordinate within a labyrinth.
@@ -35,6 +37,20 @@ public final class Position {
             throw new IllegalArgumentException("Direction must not be null");
         }
         return new Position(this.x + direction.getDx(), this.y + direction.getDy());
+    }
+
+    /**
+     * Finds the direction that leads from this position to a neighbouring one.
+     *
+     * @param other target coordinate, must not be null
+     * @return the direction of a one-step move to {@code other}, or empty if it is not an orthogonal neighbour
+     * @throws IllegalArgumentException if other is null
+     */
+    public Optional<Direction> directionTo(Position other) {
+        if (other == null) {
+            throw new IllegalArgumentException("Target position must not be null");
+        }
+        return Arrays.stream(Direction.values()).filter(d -> move(d).equals(other)).findFirst();
     }
 
     /**

@@ -36,7 +36,7 @@ public class EnemyRespawnMechanic implements TurnMechanic {
      */
     @Override
     public void onTurnEnd(GameState s, TurnContext c) {
-        if (s.isFinished()) {
+        if (s.isFinished() || s.isTutorial()) {
             return;
         }
         List<RespawnEntry> ready = new ArrayList<>();

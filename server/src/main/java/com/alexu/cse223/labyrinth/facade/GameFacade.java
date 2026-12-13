@@ -127,6 +127,25 @@ public class GameFacade {
      */
     public GameState startGame(String playerName, String mazeId, String levelId, Long seed,
                                String ruleSetId) {
+        return startGame(playerName, mazeId, levelId, seed, ruleSetId, null);
+    }
+
+    /**
+     * Starts a session on a private copy of the maze, so terrain changes never reach
+     * the catalogue. The builder places hazards when the rule set is DEPTHS.
+     *
+     * @param playerName  explorer name, "Explorer" if blank
+     * @param mazeId      ID of a registered maze
+     * @param levelId     ID of a registered difficulty level
+     * @param seed        deterministic seed, or {@code null} for a time-based one
+     * @param ruleSetId   rule set ID, or {@code null} or blank for the default
+     * @param characterId selected character ID, or {@code null} for none
+     * @return new {@link GameState}
+     * @throws NoSuchElementException   if the maze does not exist
+     * @throws IllegalArgumentException if the level or rule set is unknown
+     */
+    public GameState startGame(String playerName, String mazeId, String levelId, Long seed,
+                               String ruleSetId, String characterId) {
         String requested = ruleSetId == null || ruleSetId.isBlank() ? defaultRuleSetId : ruleSetId;
         RuleSet rules = ruleSetRegistry.get(requested.trim().toUpperCase(Locale.ROOT));
         LevelProfile profile = strategyRegistry.get(levelId);
@@ -144,6 +163,7 @@ public class GameFacade {
             .entityFactory(entityFactory)
             .ruleSet(rules)
             .hazardPlacer(hazardPlacer)
+            .characterId(characterId)
             .build();
 
         engine.initializeSessionEvents(state);
@@ -243,7 +263,8 @@ public class GameFacade {
             previous.getMaze().getId(),
             previous.getLevelId(),
             previous.getSeed(),
-            previous.getRules().id());
+            previous.getRules().id(),
+            previous.getHero().getCharacterId());
     }
 
     /**

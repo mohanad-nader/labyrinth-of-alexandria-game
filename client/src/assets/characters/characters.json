@@ -2,6 +2,25 @@
   "version": 1,
   "default": "smasher",
   "roster": [
-    { "id": "smasher", "path": "smasher/character.json" }
+    {
+      "id": "smasher",
+      "path": "smasher/character.json"
+    },
+    {
+      "id": "ziad",
+      "path": "ziad/character.json"
+    },
+    {
+      "id": "omar",
+      "path": "omar/character.json"
+    },
+    {
+      "id": "adham",
+      "path": "adham/character.json"
+    },
+    {
+      "id": "badr",
+      "path": "badr/character.json"
+    }
   ]
 }

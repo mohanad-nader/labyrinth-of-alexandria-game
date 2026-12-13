@@ -10,3 +10,12 @@
 .needle { width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 42px solid var(--gold-bright); transform: translateY(-16px); filter: drop-shadow(0 0 6px rgba(243, 207, 106, 0.7)); }
 .center-pin { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--gold); top: 50%; left: 50%; transform: translate(-50%, -50%); }
 .compass-readout { margin-top: 8px; font-size: 0.85rem; color: var(--gold-bright); }
+
+// compact: corner overlay on the game screen
+:host(.compact) .compass-card { padding: 10px 12px; background: rgba(13, 11, 16, 0.82);  border-radius: 16px; }
+:host(.compact) .compass-title { display: none; }
+:host(.compact) .compass-dial { width: 140px; height: 140px; border-width: 3px; }
+:host(.compact) .cardinal { font-size: 0.75rem; }
+:host(.compact) .needle { border-left-width: 9px; border-right-width: 9px; border-bottom-width: 52px; transform: translateY(-20px); }
+:host(.compact) .center-pin { width: 12px; height: 12px; }
+:host(.compact) .compass-readout { margin-top: 6px; font-size: 0.9rem; }

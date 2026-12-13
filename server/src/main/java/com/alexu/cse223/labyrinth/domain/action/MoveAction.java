@@ -44,7 +44,7 @@ public final class MoveAction implements HeroAction {
         Position from = s.getHero().getPosition();
         Position to = from.move(dir);
         Maze maze = s.getMaze();
-        if (!maze.isInBounds(to) || !maze.getCell(to).isWalkableByHero()) {
+        if (!maze.isInBounds(to) || !maze.getCell(to).isWalkableByHero() || s.hasObstacleAt(to)) {
             throw new IllegalArgumentException(
                 "Illegal move " + dir + " from " + from + " to " + to + ": wall or off-grid");
         }

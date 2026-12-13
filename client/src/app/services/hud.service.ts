@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
-import { GameEventDto } from '../models/game-state.model';
+import { GameEventDto, RiftBoltDto } from '../models/game-state.model';
 import { ChronicleEntry } from '../models/hud.model';
 import { SoundService } from './sound.service';
 
@@ -99,7 +99,7 @@ export class HudService {
           break;
         case 'Parried':
           this.sound.playParry(); played();
-          say('depths', `Parried! ${d['enemyId'] ?? 'Sentinel'} staggered for ${d['turns']} turns.`);
+          say('depths', `Parried! ${d['enemyId'] ?? 'Sentinel'} stunned for ${d['turns']} turns.`);
           break;
         case 'EnemySlain':
           say('depths', `${d['enemyId'] ?? 'Sentinel'} shattered.`);
@@ -115,10 +115,14 @@ export class HudService {
           this.sound.playCharge(); played();
           say('depths', `Rift Gun charged (${d['charges']}/${d['max']})`);
           break;
-        case 'RiftFired':
+        case 'RiftFired': {
           this.sound.playRift(); played();
-          say('depths', d['result'] === 'BANISHED' ? `Rift bolt banished ${d['enemyId'] ?? 'a sentinel'}!` : 'The rift bolt fizzled.');
+          const banished = ((d['bolts'] ?? []) as RiftBoltDto[]).filter(b => b.result === 'BANISHED');
+          say('depths', banished.length
+            ? `Rift bolts banished ${banished.map(b => b.enemyId ?? 'a sentinel').join(', ')}!`
+            : 'The rift bolts fizzled.');
           break;
+        }
         case 'PickupSpawned':
           say('gem', `${d['kind'] === 'ANKH' ? 'An Ankh' : 'A pickaxe'} glints nearby.`);
           break;

@@ -165,6 +165,24 @@ class PositionTest {
         assertFalse(set.contains(new Position(1, 2)));
     }
 
+    @ParameterizedTest
+    @EnumSource(Direction.class)
+    @DisplayName("directionTo names the direction of a one-step move to a neighbour")
+    void directionToNeighbour(Direction d) {
+        Position from = new Position(4, 4);
+        assertEquals(java.util.Optional.of(d), from.directionTo(from.move(d)));
+    }
+
+    @Test
+    @DisplayName("directionTo is empty for the same cell, a diagonal, a far cell, and null is rejected")
+    void directionToNonNeighbour() {
+        Position from = new Position(4, 4);
+        assertTrue(from.directionTo(from).isEmpty());
+        assertTrue(from.directionTo(new Position(5, 5)).isEmpty());
+        assertTrue(from.directionTo(new Position(4, 6)).isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> from.directionTo(null));
+    }
+
     @Test
     @DisplayName("toString is (x,y)")
     void toStringFormat() {

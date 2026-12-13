@@ -95,7 +95,7 @@ class PatternsAndRegistryTest {
         assertSame(classic, rsRegistry.get("classic"));
         assertSame(depths, rsRegistry.get("DEPTHS"));
         assertEquals(2, rsRegistry.getAllRuleSets().size());
-        assertEquals(7, depths.mechanics().size());
+        assertEquals(8, depths.mechanics().size());
     }
 
     @Test

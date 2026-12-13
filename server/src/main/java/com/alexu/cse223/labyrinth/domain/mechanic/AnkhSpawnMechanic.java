@@ -52,7 +52,7 @@ public class AnkhSpawnMechanic implements TurnMechanic {
      */
     @Override
     public void onTurnEnd(GameState s, TurnContext c) {
-        if (s.isFinished()) {
+        if (s.isFinished() || s.isTutorial()) {
             return;
         }
         boolean ankhOnBoard = s.getPickups().stream().anyMatch(p -> p.kind() == PickupKind.ANKH);

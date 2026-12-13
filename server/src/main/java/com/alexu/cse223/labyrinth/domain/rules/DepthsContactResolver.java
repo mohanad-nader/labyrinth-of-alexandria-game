@@ -5,11 +5,14 @@ import com.alexu.cse223.labyrinth.domain.events.ParriedEvent;
 import com.alexu.cse223.labyrinth.domain.model.Enemy;
 import com.alexu.cse223.labyrinth.domain.model.GameState;
 import com.alexu.cse223.labyrinth.domain.model.Hero;
-import com.alexu.cse223.labyrinth.domain.model.Position;
-import java.util.Optional;
 
-/** DEPTHS contact rules: SUN_BLESSED slays, a braced hero parries, otherwise the hero is hit. */
+/** DEPTHS contact rules: SUN_BLESSED slays, a braced hero parries (stuns the enemy on its own cell and turns to face it), otherwise the hero is hit. */
 public final class DepthsContactResolver implements ContactResolver {
+    /** Turns a parried enemy stays stunned. */
+    private static final int PARRY_STUN_TURNS = 2;
+    /** Soul a successful parry gives. */
+    private static final int PARRY_SOUL = 2;
+
     private final DepthsConfig cfg;
 
     /**
@@ -23,8 +26,8 @@ public final class DepthsContactResolver implements ContactResolver {
 
     /**
      * {@inheritDoc}
-     * A SUN_BLESSED hero slays the enemy. A braced hero knocks it to a free neighbour, staggers it
-     * for 2 turns and gains 2 soul; with no free neighbour the enemy shatters instead.
+     * A SUN_BLESSED hero slays the enemy. A braced hero parries it (see {@link #parry}). An enemy that is
+     * already stunned is harmless and is not parried again.
      *
      * @param s     current game state
      * @param enemy enemy standing on the hero's cell
@@ -41,18 +44,41 @@ public final class DepthsContactResolver implements ContactResolver {
             return ContactOutcome.ENEMY_STAGGERED;   // stunned guardians cannot harm the hero; you can pass them
         }
         if (h.isBraced()) {
-            Optional<Position> free = s.freeNeighbourFor(enemy);
-            if (free.isEmpty()) {
-                return slay(s, enemy, c);   // nowhere to knock back: it shatters
-            }
-            Position from = enemy.getPosition();
-            enemy.moveTo(free.get());
-            enemy.stagger(2);
-            h.addSoul(2, cfg.soulMax());
-            c.emit(new ParriedEvent(s.getGameId(), enemy.getId(), from, free.get(), 2));
-            return ContactOutcome.ENEMY_STAGGERED;
+            return parry(s, enemy, c);
         }
         return ContactOutcome.HERO_HIT;
+    }
+
+    /**
+     * {@inheritDoc}
+     * A braced hero parries the enemy right away, so it never gets to stand on the hero's cell. A SUN_BLESSED
+     * hero slays instead and an already stunned enemy is passed, so those are left to {@link #resolve}.
+     */
+    @Override
+    public boolean repelsApproach(GameState s, Enemy enemy, TurnContext c) {
+        Hero h = s.getHero();
+        if (!h.isBraced() || h.hasEffect(Effects.SUN_BLESSED) || enemy.getStaggered() > 0) {
+            return false;
+        }
+        parry(s, enemy, c);
+        return true;
+    }
+
+    /**
+     * Stuns the enemy on the cell it stepped in from (the step is undone) and turns the hero to face it.
+     * If the enemy did not step in from a neighbouring cell there is nothing to undo, so it stays where it is
+     * and the hero keeps its facing.
+     */
+    private ContactOutcome parry(GameState s, Enemy enemy, TurnContext c) {
+        Hero h = s.getHero();
+        if (h.getPosition().directionTo(enemy.getPreviousPosition()).isPresent()) {
+            enemy.undoMove();
+        }
+        h.getPosition().directionTo(enemy.getPosition()).ifPresent(h::setFacing);
+        enemy.stagger(PARRY_STUN_TURNS);
+        h.addSoul(PARRY_SOUL, cfg.soulMax());
+        c.emit(new ParriedEvent(s.getGameId(), enemy.getId(), h.getPosition(), h.getFacing(), PARRY_STUN_TURNS));
+        return ContactOutcome.ENEMY_STAGGERED;
     }
 
     private ContactOutcome slay(GameState s, Enemy e, TurnContext c) {

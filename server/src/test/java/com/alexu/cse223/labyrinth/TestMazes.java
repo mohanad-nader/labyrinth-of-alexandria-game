@@ -121,6 +121,30 @@ public final class TestMazes {
         return raw(id, w, h, g, entrance, exits, pairs);
     }
 
+    /**
+     * Draws a maze as text, one string per row: {@code #} WALL, {@code .} FLOOR, {@code S} ENTRANCE, {@code X} EXIT.
+     * Not validated, so dead ends and sealed pockets can be built on purpose.
+     *
+     * @param id   maze id
+     * @param rows equal-length rows, top row first
+     * @return the maze
+     */
+    public static Maze fromRows(String id, String... rows) {
+        Cell[][] g = new Cell[rows.length][rows[0].length()];
+        for (int y = 0; y < rows.length; y++) {
+            for (int x = 0; x < rows[y].length(); x++) {
+                CellType t = switch (rows[y].charAt(x)) {
+                    case '#' -> CellType.WALL;
+                    case 'S' -> CellType.ENTRANCE;
+                    case 'X' -> CellType.EXIT;
+                    default -> CellType.FLOOR;
+                };
+                put(g, x, y, t);
+            }
+        }
+        return fromGrid(id, g);
+    }
+
     private static boolean isBefore(Position a, Position b) {
         return a.getY() < b.getY() || (a.getY() == b.getY() && a.getX() < b.getX());
     }

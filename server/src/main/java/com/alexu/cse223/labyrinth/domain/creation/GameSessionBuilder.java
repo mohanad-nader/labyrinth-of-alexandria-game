@@ -2,6 +2,7 @@ package com.alexu.cse223.labyrinth.domain.creation;
 
 import com.alexu.cse223.labyrinth.domain.engine.RandomSource;
 import com.alexu.cse223.labyrinth.domain.engine.SeededRandomSource;
+import com.alexu.cse223.labyrinth.domain.engine.TutorialDirector;
 import com.alexu.cse223.labyrinth.domain.model.Enemy;
 import com.alexu.cse223.labyrinth.domain.model.GameState;
 import com.alexu.cse223.labyrinth.domain.model.GameStatus;
@@ -36,6 +37,7 @@ public class GameSessionBuilder {
     private EntityFactory entityFactory;
     private RuleSet ruleSet = RuleSet.classic();
     private HazardPlacer hazardPlacer;
+    private String characterId = "";
 
     /**
      * Sets the explorer display name (defaults to {@code "Explorer"} when null or blank).
@@ -190,6 +192,18 @@ public class GameSessionBuilder {
     }
 
     /**
+     * Sets the selected hero character ID (e.g. {@code "badr"}, {@code "ziad"}, {@code "smasher"},
+     * {@code "adham"}, {@code "omar"}).
+     *
+     * @param characterId character identifier, or null/blank for none
+     * @return this builder
+     */
+    public GameSessionBuilder characterId(String characterId) {
+        this.characterId = characterId == null ? "" : characterId.trim();
+        return this;
+    }
+
+    /**
      * Validates configuration, spawns hero and guardians, wires the rule set, and places DEPTHS
      * hazards when active.
      *
@@ -221,6 +235,12 @@ public class GameSessionBuilder {
         }
         RandomSource rng = new SeededRandomSource(actualSeed);
         Hero hero = new Hero(maze.getEntrance(), initialLives, maxLives);
+        if (!characterId.isBlank()) {
+            hero.setCharacterId(characterId);
+            if (ruleSet.isDepths()) {
+                hero.setSpecialCooldown(5);
+            }
+        }
         List<Enemy> enemies = spawnEnemies(rng);
 
         GameState state = new GameState(
@@ -240,7 +260,9 @@ public class GameSessionBuilder {
             maxGemsOnBoard);
 
         state.setRules(ruleSet);
-        if (ruleSet.isDepths()) {
+        if (state.isTutorial()) {
+            TutorialDirector.initStep(state, 1, entityFactory);
+        } else if (ruleSet.isDepths()) {
             state.setNextCaveInTurn(ruleSet.cfg().caveInFirstTurn());
             if (hazardPlacer != null) {
                 hazardPlacer.place(state, ruleSet.cfg());

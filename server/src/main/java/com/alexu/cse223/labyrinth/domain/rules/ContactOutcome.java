@@ -4,7 +4,7 @@ package com.alexu.cse223.labyrinth.domain.rules;
 public enum ContactOutcome {
     /** The hero takes the hit and loses a life. */
     HERO_HIT,
-    /** The hero parried: the enemy was knocked back and staggered. */
+    /** The enemy is stunned (parried, or already stunned) and cannot hurt the hero. */
     ENEMY_STAGGERED,
     /** The enemy was slain. */
     ENEMY_SLAIN

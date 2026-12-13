@@ -23,10 +23,11 @@ describe('KeyboardService key map', () => {
     expect(key('W', true)).toEqual({ type: 'DASH', direction: 'UP' });
   });
 
-  it('J strike, K parry, H focus, L fire (no direction: the server uses hero.facing)', () => {
+  it('J strike, K parry, H focus, L fire (no direction: strike and parry use hero.facing, the Rift Gun fires all four ways)', () => {
     expect(key('j')).toEqual({ type: 'STRIKE' });
     expect(key('K')).toEqual({ type: 'PARRY' });
-    expect(key('h')).toEqual({ type: 'FOCUS' });
+    expect(key('h')).toEqual({ type: 'SPECIAL' });
+    expect(key('g')).toEqual({ type: 'FOCUS' });
     expect(key('l')).toEqual({ type: 'FIRE' });
   });
 

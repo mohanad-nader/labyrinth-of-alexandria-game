@@ -3,6 +3,7 @@ package com.alexu.cse223.labyrinth.domain.engine;
 import com.alexu.cse223.labyrinth.domain.action.ActionSpec;
 import com.alexu.cse223.labyrinth.domain.action.HeroAction;
 import com.alexu.cse223.labyrinth.domain.creation.EntityFactory;
+import com.alexu.cse223.labyrinth.domain.events.EffectAppliedEvent;
 import com.alexu.cse223.labyrinth.domain.events.EnemyMovedEvent;
 import com.alexu.cse223.labyrinth.domain.events.GameEndedEvent;
 import com.alexu.cse223.labyrinth.domain.events.GameEvent;
@@ -16,6 +17,7 @@ import com.alexu.cse223.labyrinth.domain.events.TeleportedEvent;
 import com.alexu.cse223.labyrinth.domain.events.TurnCompletedEvent;
 import com.alexu.cse223.labyrinth.domain.model.Cell;
 import com.alexu.cse223.labyrinth.domain.model.Compass;
+import com.alexu.cse223.labyrinth.domain.model.Decoy;
 import com.alexu.cse223.labyrinth.domain.model.Direction;
 import com.alexu.cse223.labyrinth.domain.model.Enemy;
 import com.alexu.cse223.labyrinth.domain.model.GameState;
@@ -23,9 +25,11 @@ import com.alexu.cse223.labyrinth.domain.model.GameStatus;
 import com.alexu.cse223.labyrinth.domain.model.Gem;
 import com.alexu.cse223.labyrinth.domain.model.Hero;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.Obstacle;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 import com.alexu.cse223.labyrinth.domain.model.Score;
 import com.alexu.cse223.labyrinth.domain.rules.ContactOutcome;
+import com.alexu.cse223.labyrinth.domain.rules.Effects;
 import com.alexu.cse223.labyrinth.domain.rules.RuleSet;
 import com.alexu.cse223.labyrinth.domain.rules.TurnContext;
 import java.util.ArrayList;
@@ -129,6 +133,16 @@ public class GameEngine {
         if (state.isFinished()) {
             throw new IllegalStateException("Game is already finished with status: " + state.getStatus());
         }
+        if (state.isTutorial() && "TUTORIAL_NEXT".equalsIgnoreCase(spec.type())) {
+            state.clearEvents();
+            if (state.getTutorialStep() == 3) {
+                TutorialDirector.initStep(state, 4, entityFactory);
+            }
+            if (state.getRules().isDepths()) {
+                emit(state, new HeroStatusEvent(state.getGameId(), state.getHero(), state.getRules().cfg()));
+            }
+            return state;
+        }
 
         RuleSet rules = state.getRules();
         HeroAction action = rules.actions().create(spec);
@@ -156,6 +170,9 @@ public class GameEngine {
             if (applyCellEffects(state)) {
                 return state;
             }
+            if (state.isTutorial()) {
+                TutorialDirector.onHeroLanded(state, ctx);
+            }
             rules.mechanics().forEach(m -> m.onHeroLanded(state, ctx));
         }
 
@@ -170,6 +187,13 @@ public class GameEngine {
         rules.mechanics().forEach(m -> m.onTurnEnd(state, ctx));
         if (state.isFinished()) {
             return state;                                         // a cave-in can end the game
+        }
+
+        if (state.isTutorial()) {
+            if (TutorialDirector.checkStepCompletion(state, action, entityFactory)) {
+                finishGame(state, GameStatus.WON);
+                return state;
+            }
         }
 
         // Step 5: world may spawn a gem
@@ -223,6 +247,9 @@ public class GameEngine {
 
         switch (cell.getType()) {
             case EXIT:
+                if (state.isTutorial()) {
+                    return false;
+                }
                 finishGame(state, GameStatus.WON);
                 return true;
 
@@ -284,6 +311,8 @@ public class GameEngine {
     private void moveEnemies(GameState state) {
         List<Enemy> enemies = state.getEnemies();
         Position heroPos = state.getHero().getPosition();
+        Decoy decoy = state.getDecoy();
+        Position targetPos = decoy != null ? decoy.getPosition() : heroPos;
 
         for (int i = 0; i < enemies.size(); i++) {
             Enemy enemy = enemies.get(i);
@@ -292,17 +321,32 @@ public class GameEngine {
             }
             Position oldPos = enemy.getPosition();
 
-            // Gather live positions of all OTHER enemies so no two ever occupy the same cell
+            // Gather live positions of all OTHER enemies and active obstacles so no two ever occupy the same cell
             List<Position> otherPositions = new ArrayList<>();
             for (int j = 0; j < enemies.size(); j++) {
                 if (i != j) {
                     otherPositions.add(enemies.get(j).getPosition());
                 }
             }
+            for (Obstacle obstacle : state.getObstacles()) {
+                if (obstacle.getTurnsLeft() > 0) {
+                    otherPositions.add(obstacle.getPosition());
+                }
+            }
 
-            Position newPos = enemy.move(state.getMaze(), heroPos, otherPositions, state.getRandomSource());
-            if (!oldPos.equals(newPos)) {
-                emit(state, new EnemyMovedEvent(state.getGameId(), enemy.getId(), oldPos, newPos));
+            Position newPos = enemy.move(state.getMaze(), targetPos, otherPositions, state.getRandomSource());
+            if (newPos.equals(heroPos)) {
+                // A parry cancels the step here, before the enemies behind it move, so its cell stays taken
+                state.getRules().contact().repelsApproach(state, enemy, contextFor(state));
+            }
+            Position endPos = enemy.getPosition();
+            if (!oldPos.equals(endPos)) {
+                emit(state, new EnemyMovedEvent(state.getGameId(), enemy.getId(), oldPos, endPos));
+            }
+            if (decoy != null && endPos.equals(decoy.getPosition())) {
+                state.setDecoy(null);
+                decoy = null;
+                targetPos = heroPos;
             }
         }
     }
@@ -332,12 +376,31 @@ public class GameEngine {
      * @return true only if the hero has no lives left and the game is now LOST
      */
     private boolean handleLifeLoss(GameState state, String cause) {
+        if (state.isTutorial()) {
+            int step = state.getTutorialStep();
+            TutorialDirector.initStep(state, step, entityFactory);
+            Position respawn = state.getHero().getPosition();
+            double bearing = Compass.computeNearestExitBearing(state.getMaze(), respawn);
+            emit(state, new LifeLostEvent(
+                state.getGameId(),
+                state.getHero().getLives(),
+                cause,
+                respawn,
+                bearing,
+                Compass.bearingToCardinal(bearing)
+            ));
+            return false;
+        }
         Hero hero = state.getHero();
         Maze maze = state.getMaze();
         Position entrance = maze.getEntrance();
 
         hero.loseLife();
         hero.moveTo(entrance);
+        if (hero.isAlive() && hero.isCharacter("smasher")) {
+            hero.addEffect(Effects.REVEAL_ENEMIES, 1);
+            emit(state, new EffectAppliedEvent(state.getGameId(), Effects.REVEAL_ENEMIES, 1));
+        }
         state.getRules().mechanics().forEach(m -> m.onLifeLost(state, contextFor(state), cause));
 
         double entranceBearing = Compass.computeNearestExitBearing(maze, entrance);
@@ -374,6 +437,9 @@ public class GameEngine {
     }
 
     private void trySpawnGem(GameState state) {
+        if (state.isTutorial()) {
+            return;
+        }
         long activeCount = state.getActiveGems().stream().filter(g -> !g.isCollected()).count();
         if (activeCount >= state.getMaxGemsOnBoard()) {
             return;

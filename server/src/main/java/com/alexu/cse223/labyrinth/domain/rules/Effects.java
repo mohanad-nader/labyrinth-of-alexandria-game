@@ -6,6 +6,8 @@ public final class Effects {
     public static final String SUN_BLESSED = "SUN_BLESSED";
     /** Debuff: tunnel vision after a nearby cave-in. */
     public static final String LAMP_GUTTER = "LAMP_GUTTER";
+    /** Passive (Mohanad): all enemy locations are revealed before the next turn after losing a life. */
+    public static final String REVEAL_ENEMIES = "REVEAL_ENEMIES";
 
     private Effects() {
     }

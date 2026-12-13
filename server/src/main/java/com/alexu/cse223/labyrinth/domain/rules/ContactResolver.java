@@ -15,4 +15,18 @@ public interface ContactResolver {
      * @return the outcome; only {@link ContactOutcome#HERO_HIT} costs the hero a life
      */
     ContactOutcome resolve(GameState s, Enemy enemy, TurnContext c);
+
+    /**
+     * Called the moment an enemy has stepped onto the hero's cell, before any other enemy moves. A rule set can
+     * repel the step here (for example a parry), so the enemy stays on its own cell and nobody can take it.
+     * The default repels nothing, and the contact is then resolved by {@link #resolve} after all enemies moved.
+     *
+     * @param s     current game state
+     * @param enemy enemy that just stepped onto the hero's cell
+     * @param c     turn context
+     * @return true if the step was repelled and the enemy no longer shares the hero's cell
+     */
+    default boolean repelsApproach(GameState s, Enemy enemy, TurnContext c) {
+        return false;
+    }
 }
