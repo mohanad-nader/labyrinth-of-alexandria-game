@@ -17,6 +17,8 @@ export interface CharacterManifest {
   ability?: string;
   /** optional CSS filter (e.g. hue-rotate) so several heroes can share one sprite set */
   tint?: string;
+  /** optional animation name whose frame 0 is used for the hero-select portrait (defaults to 'idle_down') */
+  portrait?: string;
   frameSize: [number, number];
   anchor: 'bottom-center';
   displayHeightTiles: number;

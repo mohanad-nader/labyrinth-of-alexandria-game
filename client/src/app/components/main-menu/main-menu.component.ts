@@ -150,7 +150,7 @@ export class MainMenuComponent implements OnInit, OnDestroy {
     let src = FALLBACK_HERO, name = '', role = '', ability = '', tint = '';
     try {
       const m: CharacterManifest = await this.characters.load(id);
-      src = this.characters.resolve(m, 'idle_down').frames[0] ?? FALLBACK_HERO;
+      src = this.characters.resolve(m, m.portrait ?? 'idle_down').frames[0] ?? FALLBACK_HERO;
       name = m.name; role = m.role ?? ''; ability = m.ability ?? ''; tint = m.tint ?? '';
     } catch { /* fall back to the stock explorer */ }
     await this.decode(src);

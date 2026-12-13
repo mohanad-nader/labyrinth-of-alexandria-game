@@ -72,7 +72,7 @@ export class CharacterSelectComponent implements OnInit, OnDestroy {
 
   frameSrc(c: CharacterManifest): string {
     const hovering = this.timers.has(c.id);
-    const anim = this.characters.resolve(c, hovering ? 'walk_down' : 'idle_down');
+    const anim = this.characters.resolve(c, hovering ? 'walk_down' : (c.portrait ?? 'idle_down'));
     if (!anim.frames.length) return '';
     return anim.frames[(hovering ? this.frames.get(c.id) ?? 0 : 0) % anim.frames.length];
   }
