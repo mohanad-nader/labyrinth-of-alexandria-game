@@ -74,7 +74,7 @@ export class MainMenuComponent implements OnInit, OnDestroy {
 
   /** 1 = title, 2 = explorer + hero, 3 = stage / difficulty / seed */
   step: 1 | 2 | 3 = 1;
-  readonly credits = ['Mohanad Nader', 'Ziad Younis', 'Omar Khedr', 'Adham Hamada', 'Badr Ashraf'];
+  readonly credits = ['Mohanad Nader', 'Ziad Younis', 'Omar Khedr', 'Adham Hamdy', 'Badr Ashraf'];
   heroSrc = '';
   heroName = '';
   heroRole = '';
