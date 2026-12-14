@@ -59,7 +59,7 @@ export class MainMenuComponent implements OnInit, OnDestroy {
   levels: LevelSummary[] = [];
   playerName = '';
   selectedMazeId = '';
-  selectedLevel = 'EASY';
+  selectedLevel = 'MEDIUM';
   seedInput = '';
   depthsMode = true;                 // default on in the UI; sends ruleSet
   apiDone = false;
@@ -125,7 +125,7 @@ export class MainMenuComponent implements OnInit, OnDestroy {
         const nextOpen = this.mazes.find(m => !this.clearedStages.has(m.id));
         if (nextOpen) this.selectedMazeId = nextOpen.id;
         else if (this.mazes.length > 0) this.selectedMazeId = this.mazes[0].id;
-        if (levels.length > 0) this.selectedLevel = levels[0].id;
+        if (levels.length > 0) this.selectedLevel = levels.find(l => l.id === 'MEDIUM')?.id ?? levels[0].id;
         this.apiDone = true;
       },
       error: () => {

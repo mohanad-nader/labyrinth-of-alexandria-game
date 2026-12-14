@@ -57,9 +57,9 @@ public class AppConfig {
         registry.register(new LevelProfile(
             "EASY",
             "Easy — Wandering Shades",
-            "2 guardians track you along the shortest path every turn",
+            "2 blind guardians wander randomly across corridors",
             2,
-            ShortestPathChaseStrategy::new));
+            RandomWalkStrategy::new));
         registry.register(new LevelProfile(
             "MEDIUM",
             "Medium — Bronze Hounds",

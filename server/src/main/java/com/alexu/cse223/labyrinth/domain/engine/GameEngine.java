@@ -334,7 +334,12 @@ public class GameEngine {
                 }
             }
 
-            Position newPos = enemy.move(state.getMaze(), targetPos, otherPositions, state.getRandomSource());
+            boolean forcedParry = state.getHero().isBraced()
+                    && decoy == null
+                    && state.getMaze().getWalkableNeighboursForEnemy(oldPos).contains(heroPos);
+            Position newPos = forcedParry
+                    ? heroPos
+                    : enemy.move(state.getMaze(), targetPos, otherPositions, state.getRandomSource());
             if (newPos.equals(heroPos)) {
                 // A parry cancels the step here, before the enemies behind it move, so its cell stays taken
                 state.getRules().contact().repelsApproach(state, enemy, contextFor(state));
